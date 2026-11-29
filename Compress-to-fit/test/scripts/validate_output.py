@@ -3,7 +3,7 @@ import subprocess, tempfile, filecmp, os, sys, random, shutil
 compressor = sys.argv[1]
 
 ITERATIONS = 100
-
+preset = 0
 for i in range(ITERATIONS):
     print(f"--- Iteration {i + 1}/{ITERATIONS} ---")
 
@@ -20,7 +20,7 @@ for i in range(ITERATIONS):
 
         try:
             #compression (silenced unless it fails)
-            subprocess.run([compressor, "-i", original, "-o", compressed],
+            subprocess.run([compressor, "-i", original, "-o", compressed, "-preset", str(preset)],
                            check=True, capture_output=True, text=True)
 
             compressed += ".tzf"
@@ -52,5 +52,7 @@ for i in range(ITERATIONS):
 
             print(f"Saved offending files in {offending_dir}")
             sys.exit(1)
+    preset += 1
+    preset %= 10
 
 print(f"All {ITERATIONS} iterations passed successfully.")

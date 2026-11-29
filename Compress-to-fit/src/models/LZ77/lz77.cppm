@@ -60,7 +60,7 @@ struct Token
 export using LZ77_Token = Token;
 
 inline constexpr int SEARCH_RATIO = 500;//Ratio of the search buf size and la buf
-inline constexpr auto MAX_WINDOW_SIZE = KiB_to_B(128);
+inline constexpr auto MAX_WINDOW_SIZE = size_t{ (std::numeric_limits<decltype(LZ77_Token::offset)>::max()) };
 /**
  * @brief The size of @ref alg::Rabin::poss_table
  */
@@ -74,7 +74,7 @@ class Window
 {
 public:
 	Window(const std::span<Sym const>& data_, size_t const window_size) noexcept
-		: data(data_), size_search(0), max_size(std::clamp(window_size, window_size, MAX_WINDOW_SIZE))
+		: data(data_), size_search(0), max_size(std::min(window_size, MAX_WINDOW_SIZE))
 	{
 		if (max_size > data.size()) max_size = data.size();
 		size_look_ahead = std::floor(max_size / (SEARCH_RATIO + 1));
@@ -116,10 +116,10 @@ public:
 			max_size = MAX_WINDOW_SIZE >> 8;
 			break;
 		case NO_COMP:
-			throw std::runtime_error("There has been an exception in the file " + std::string{ std::source_location::current().file_name() } + " at the line " + std::string{ std::source_location::current().line() });
+			max_size = 0;
 			break;
 		default:
-			throw std::runtime_error("There has been an exception in the file " + std::string{ std::source_location::current().file_name() } + " at the line " + std::string{ std::source_location::current().line() });
+			report({.message_ID_or_progress = ErrorType::LOGIC_ERROR, .failing_option = format_sourceloc(), .compressing = {}});
 			break;
 		}
 		if (max_size > data.size()) max_size = data.size();
@@ -298,21 +298,16 @@ namespace alg
 			switch (preset)
 			{
 			case COMP_MAX:
-			case COMP_8:
-				return 5;
+			case COMP_8:	return 5;
 			case COMP_7:
 			case COMP_6:
-			case COMP_5:
-				return 4;
+			case COMP_5:	return 4;
 			case COMP_4:
 			case COMP_3:
-			case COMP_2:
-				return 3;
-			case COMP_1:
-				return 2;
-			case NO_COMP:
-				assert(false);
-				break;
+			case COMP_2:	return 3;
+			case COMP_1:	return 2;
+			case NO_COMP:	return 0;
+			default: report({.message_ID_or_progress = ErrorType::LOGIC_ERROR, .failing_option = format_sourceloc(), .compressing = {}});
 			}
 		}
 	};
@@ -501,6 +496,9 @@ public:
 		//loop over the stream
 		for (auto i = raw_data_.begin(); i != raw_data_.end();)
 		{
+#ifndef NDEBUG
+			auto debug_size = out_data.size();//fuck you GDB
+#endif
 			auto const token = this->pattern_matcher.value().find_pattern();
 
 			auto const num_of_rolls = token.length + 1;
