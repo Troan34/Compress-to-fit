@@ -143,7 +143,7 @@ public:
 	 * @brief Slide the window
 	 * @param displacement The offset(or sizes) will moved by this amount
 	 */
-	void slide(size_t const displacement)
+	constexpr auto slide(size_t const displacement)
 	{
 		if (size_search < max_size_search)//size_search should grow
 		{
@@ -161,22 +161,22 @@ public:
 
 		if (offset + max_size > data.size())//we have to cut off size_look_ahead
 		{
-			size_look_ahead = std::clamp(size_look_ahead - (offset + max_size - data.size()), 0ul, max_size_look_ahead);
+			size_look_ahead = std::clamp(size_look_ahead - (offset + max_size - data.size()), 0UL, max_size_look_ahead);
 		}
 
-		offset = std::clamp(offset, 0ul, data.size() - max_size_search);
+		offset = std::clamp(offset, 0UL, data.size() - max_size_search);
 	}
 
-	[[nodiscard]] auto look_ahead_buffer() const noexcept -> std::span<Sym const>{return data.subspan(offset + size_search, size_look_ahead);}
-	[[nodiscard]] auto search_buffer() const noexcept -> std::span<Sym const>{return data.subspan(offset, size_search);}
-	[[nodiscard]] auto get_size_search() const noexcept{return size_search;}
-	[[nodiscard]] auto get_size_la_buf() const noexcept{return size_look_ahead;}
-	[[nodiscard]] auto get_max_size() const noexcept{return max_size;}
-	[[nodiscard]] auto get_max_size_search() const noexcept{return max_size_search;}
-	[[nodiscard]] auto get_relative_pos() const noexcept{return size_search;}
-	[[nodiscard]] auto get_absolute_pos() const noexcept{return size_search + offset;}
-	[[nodiscard]] auto get_offset() const noexcept{return offset;}
-	[[nodiscard]] auto operator[](size_t const index) const noexcept
+	[[nodiscard]] constexpr auto look_ahead_buffer() const noexcept -> std::span<Sym const>{return data.subspan(offset + size_search, size_look_ahead);}
+	[[nodiscard]] constexpr auto search_buffer() const noexcept -> std::span<Sym const>{return data.subspan(offset, size_search);}
+	[[nodiscard]] constexpr auto get_size_search() const noexcept{return size_search;}
+	[[nodiscard]] constexpr auto get_size_la_buf() const noexcept{return size_look_ahead;}
+	[[nodiscard]] constexpr auto get_max_size() const noexcept{return max_size;}
+	[[nodiscard]] constexpr auto get_max_size_search() const noexcept{return max_size_search;}
+	[[nodiscard]] constexpr auto get_relative_pos() const noexcept{return size_search;}
+	[[nodiscard]] constexpr auto get_absolute_pos() const noexcept{return size_search + offset;}
+	[[nodiscard]] constexpr auto get_offset() const noexcept{return offset;}
+	[[nodiscard]] constexpr auto operator[](size_t const index) const noexcept
 	{
 		assert(index < data.size());
 		return data[index];
@@ -276,8 +276,11 @@ namespace alg
 			auto candidate = poss_table[bucket_index(hash)];
 			auto num_of_iter = 0UZ;
 
-			//can we keep going down the chain -and- check if possible offset close enough to pos -and- candidate exists -and- that candidate is not this position (offset == 0)
-			while (num_of_iter <= MAX_CHAIN and position - candidate <= data.get_max_size_search() and candidate > -1 and candidate != position)
+			// candidate exists -and- can we keep going down the chain -and- check if possible offset close enough to pos -and-  that candidate is not this position (offset == 0)
+			while (candidate > -1 and
+					num_of_iter <= MAX_CHAIN and
+					position - candidate <= data.get_max_size_search() and
+					candidate != position)
 			{
 				auto temp_len = count_equal(data.get_data().subspan(position), data.get_data().subspan(candidate), std::numeric_limits<uint8_t>::max());
 				if (temp_len > best_length)

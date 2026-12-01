@@ -227,17 +227,12 @@ export constexpr auto operator""_B(unsigned long long const value) -> std::byte 
  * @param max_match Maximum number of elements to compare. Comparison stops when this limit is reached.
  * @return The count of initial consecutive elements that are equal in both spans, constrained by the shorter span length and max_match.
  */
-export template <typename Type>
-[[nodiscard]] constexpr auto count_equal(std::span<Type> const str1, std::span<Type> const str2, size_t const max_match)
+export template <typename T>
+[[nodiscard]] constexpr auto count_equal(std::span<const T> const str1, std::span<const T> const str2, size_t const max_match)
 {
-	auto cond = std::min(str1.size(), str2.size());
-	size_t i = 0;
-	for (; i < cond and i < max_match; i++)
-	{
-		if (str1[i] != str2[i])
-			break;
-	}
-	return i;
+	auto const len = std::min({ str1.size(), str2.size(), max_match });
+	auto const result = std::mismatch(str1.begin(), str1.begin() + len, str2.begin());
+	return std::distance(str1.begin(), result.first);
 }
 
 /**

@@ -5,12 +5,12 @@ import util;
 
 TEST_CASE("Count matching substring size", "[util]")
 {
-	std::array<int, 4> arr1{ 0, 2, 4, 12 };
-	std::array<int, 6> arr2{ 0, 2, 2, 31, 312, 234 };
+	std::array arr1{ 0, 2, 4, 12 };
+	std::array arr2{ 0, 2, 2, 31, 312, 234 };
 
-	REQUIRE(count_equal(std::span<int>{arr1}, std::span<int>{arr2}, 10) == 2);
-	REQUIRE(count_equal(std::span<int>{arr1}, std::span<int>{arr2}, 0) == 0);
-	REQUIRE(count_equal(std::span<int>{arr1}, std::span<int>{arr2}, 1) == 1);
+	REQUIRE(count_equal(std::span<int const>{arr1}, std::span<int const>{arr2}, 10) == 2);
+	REQUIRE(count_equal(std::span<int const>{arr1}, std::span<int const>{arr2}, 0) == 0);
+	REQUIRE(count_equal(std::span<int const>{arr1}, std::span<int const>{arr2}, 1) == 1);
 }
 
 TEST_CASE("Verify to_bytes[_le] utils", "[util]")
