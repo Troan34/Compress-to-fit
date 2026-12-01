@@ -67,6 +67,7 @@ public:
     ConcurrentModel(ConcurrentModel&&) = delete;
     auto operator=(ConcurrentModel&&) -> ConcurrentModel& = delete;
 
+    ~ConcurrentModel() = default;
 
     /**
      * @brief Compress the data

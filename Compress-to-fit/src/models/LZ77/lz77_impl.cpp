@@ -30,7 +30,7 @@ Token alg::Rabin::find_pattern()
 	uint8_t best_length = 0;
 	uint16_t best_offset = 0;
 	auto candidate = poss_table[bucket_index(hash)];
-	int num_of_iter = 0;
+	auto num_of_iter = 0UZ;
 
 	//can we keep going down the chain -and- check if possible offset close enough to pos -and- candidate exists -and- that candidate is not this position (offset == 0)
 	while (num_of_iter <= MAX_CHAIN and position - candidate <= data.get_max_size_search() and candidate > -1 and candidate != position)

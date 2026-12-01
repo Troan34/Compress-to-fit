@@ -64,7 +64,7 @@ inline constexpr auto MAX_WINDOW_SIZE = size_t{ (std::numeric_limits<decltype(LZ
 /**
  * @brief The size of @ref alg::Rabin::poss_table
  */
-inline constexpr auto MAX_HASH_SIZE = MAX_WINDOW_SIZE << 1;
+inline constexpr auto MAX_HASH_SIZE = (MAX_WINDOW_SIZE + 1) << 1;
 
 /**
  * @brief [lz77.Window]
@@ -217,7 +217,7 @@ namespace alg
 		/**
 		 * @pre @p data.max_size() > #MAX_HASH_SIZE
 		 */
-		Rabin(const Window& data, uint32_t pos, CompPreset preset)
+		Rabin(const Window& data, uint32_t const pos, CompPreset const preset)
 			:data(data), position(pos), MAX_CHAIN(get_max_chain_from_preset(preset))
 		{
 			//compiler will probably use a memset-like optimization
@@ -253,7 +253,7 @@ namespace alg
 		/**
 		 * @brief Find the biggest pattern between the look ahead buffer and search buffer
 		 */
-		Token find_pattern();
+		auto find_pattern() -> Token;
 
 
 		[[nodiscard]] auto get_pos() const noexcept
@@ -265,7 +265,7 @@ namespace alg
 		const Window& data;
 		uint32_t hash = 0;
 		uint32_t position;
-		int32_t poss_table[MAX_HASH_SIZE];
+		int32_t poss_table[MAX_HASH_SIZE];//int because we keep -1 as placeholder (we aren't outputting 2^32 offsets anyway)
 		int32_t prev_poss_table[MAX_WINDOW_SIZE];
 		const size_t MAX_CHAIN;
 

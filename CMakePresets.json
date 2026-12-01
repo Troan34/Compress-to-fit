@@ -132,7 +132,7 @@
       "inherits": "linux-base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
-        "CMAKE_CXX_FLAGS": "-g -O3 -g3 -ggdb -fno-omit-frame-pointer"
+        "CMAKE_CXX_FLAGS": "-O3 -g -DNDEBUG -fno-omit-frame-pointer"
       }
     },
     {
