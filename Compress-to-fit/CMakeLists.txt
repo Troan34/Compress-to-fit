@@ -32,7 +32,6 @@ target_sources(
         "src/models/core.cppm"
         "src/util/serialization/serializable.cppm"
     PRIVATE
-        "src/models/LZ77/lz77_impl.cpp"
 )
 
 target_sources(

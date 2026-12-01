@@ -115,12 +115,10 @@ export struct Sym
 {
 	unsigned char value;
 
-
-	operator unsigned char() const
+	constexpr operator unsigned char() const
 	{
 		return value;
 	}
-
 
 	friend std::istream& operator>>(std::istream& is, Sym& sym)
 	{

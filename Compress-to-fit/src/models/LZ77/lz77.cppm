@@ -182,7 +182,7 @@ public:
 		return data[index];
 	}
 
-	[[nodiscard]] auto get_data() const noexcept{return data;}
+	[[nodiscard]] constexpr auto get_data() const noexcept{ return data; }
 
 private:
 	const std::span<const Sym> data;
@@ -217,7 +217,7 @@ namespace alg
 		/**
 		 * @pre @p data.max_size() > #MAX_HASH_SIZE
 		 */
-		Rabin(const Window& data, uint32_t const pos, CompPreset const preset)
+		constexpr Rabin(const Window& data, uint32_t const pos, CompPreset const preset)
 			:data(data), position(pos), MAX_CHAIN(get_max_chain_from_preset(preset))
 		{
 			//compiler will probably use a memset-like optimization
@@ -233,7 +233,6 @@ namespace alg
 				hash = (static_cast<uint64_t>(hash) * BASE + data[position + i]) % MOD;
 			}
 			poss_table[bucket_index(hash)] = position;
-			
 		}
 
 		Rabin& operator=(const Rabin&) = delete;
@@ -247,13 +246,54 @@ namespace alg
 		 * @details find_pattern checks #poss_table for a pattern match, if found it will keep searching down the chain of previous poss_table entries,
 		 *			which have been saved in #prev_poss_table by #roll_hash. This is repeated a #MAX_CHAIN amount of times.
 		 */
-		void roll_hash(uint32_t num_of_rolls = 1) noexcept;
+		constexpr void roll_hash(uint32_t num_of_rolls = 1) noexcept
+		{
+			while (num_of_rolls > 0)
+			{
+				if (position + MIN_MATCH < data.get_data().size())//stop if we reached the end
+				{
+					//roll hash
+					hash = (hash + MOD - data[position] * ROLL_FACTOR % MOD) % MOD;
+					hash = (static_cast<uint64_t>(hash) * BASE + data[position + MIN_MATCH]) % MOD;
+
+					prev_poss_table[prev_bucket_index(position)] = poss_table[bucket_index(hash)];
+					poss_table[bucket_index(hash)] = position;
+				}
+
+				position++;
+				num_of_rolls--;
+			}
+		}
 
 
 		/**
 		 * @brief Find the biggest pattern between the look ahead buffer and search buffer
 		 */
-		auto find_pattern() -> Token;
+		constexpr auto find_pattern() const -> Token
+		{
+			uint8_t best_length = 0;
+			uint16_t best_offset = 0;
+			auto candidate = poss_table[bucket_index(hash)];
+			auto num_of_iter = 0UZ;
+
+			//can we keep going down the chain -and- check if possible offset close enough to pos -and- candidate exists -and- that candidate is not this position (offset == 0)
+			while (num_of_iter <= MAX_CHAIN and position - candidate <= data.get_max_size_search() and candidate > -1 and candidate != position)
+			{
+				auto temp_len = count_equal(data.get_data().subspan(position), data.get_data().subspan(candidate), std::numeric_limits<uint8_t>::max());
+				if (temp_len > best_length)
+				{
+					best_length = temp_len;
+					best_offset = position - candidate;
+				}
+				candidate = prev_poss_table[prev_bucket_index(candidate)];
+				num_of_iter++;
+			}
+
+			if (position + best_length < data.get_data().size())
+				return Token{ .offset = best_offset, .length = best_length, .symbol = data[position + best_length] };
+			else
+				return Token{ .offset = best_offset, .length = --best_length, .symbol = data[position + best_length] };
+		}
 
 
 		[[nodiscard]] auto get_pos() const noexcept
@@ -269,7 +309,7 @@ namespace alg
 		int32_t prev_poss_table[MAX_WINDOW_SIZE];
 		const size_t MAX_CHAIN;
 
-		[[nodiscard]] static auto bucket_index(uint32_t const hash_) noexcept -> uint32_t
+		[[nodiscard]] constexpr static auto bucket_index(uint32_t const hash_) noexcept -> uint32_t
 		{
 			if constexpr (std::popcount(MAX_HASH_SIZE) == 1)
 			{
@@ -281,7 +321,7 @@ namespace alg
 			}
 		}
 
-		[[nodiscard]] static auto prev_bucket_index(uint32_t const hash_) noexcept -> uint32_t
+		[[nodiscard]] constexpr static auto prev_bucket_index(uint32_t const hash_) noexcept -> uint32_t
 		{
 			if constexpr (std::popcount(MAX_WINDOW_SIZE) == 1)
 			{
@@ -293,7 +333,7 @@ namespace alg
 			}
 		}
 
-		[[nodiscard]] static auto get_max_chain_from_preset(CompPreset const preset) noexcept -> size_t
+		[[nodiscard]] constexpr static auto get_max_chain_from_preset(CompPreset const preset) noexcept -> size_t
 		{
 			switch (preset)
 			{
@@ -381,7 +421,7 @@ public:
 		return HEADER_SIZE + extract_header(data).second;
 	}
 
-	explicit LZ77Block(std::span<std::byte const> const data, Alloc const& alloc = Alloc())
+	constexpr explicit LZ77Block(std::span<std::byte const> const data, Alloc const& alloc = Alloc())
 		: buffer_(alloc)
 	{
 		std::tie(compressed_length_, uncompressed_length_) = extract_header(data);
