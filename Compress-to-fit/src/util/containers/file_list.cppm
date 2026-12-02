@@ -27,8 +27,6 @@ struct Node
     Node* prev{nullptr};
 };
 
-//If there are less than this amount of nodes, don't bother waking the disk
-constexpr int LEAST_NODES_FOR_WRITING = 10;
 
 /**
  * @brief First sequence in first sequence out, i.e. the data is written in the order given to the 'insert()' member function.
@@ -39,7 +37,7 @@ constexpr int LEAST_NODES_FOR_WRITING = 10;
  * @note Because the list will own the elements, consider using a memory pool (e.g. pmr) as to not reallocate memory.
  *       Do NOT expect this stuff to be cache friendly in ANY way.
  */
-export template <typename T, ByteSink S>
+export template <typename T, ByteSink S, size_t LEAST_NODES_FOR_WRITING = 1>
     requires SerializableTo<T, S> ||
             (std::ranges::range<T> && SerializableTo<std::ranges::range_value_t<T>, S>)
 class ConcOrderedFileList
@@ -195,7 +193,7 @@ private:
                     if (nodes.empty())
                         return;//nothing left, exit
                 }
-                else if (size_ > LEAST_NODES_FOR_WRITING)
+                else if (size_ >= LEAST_NODES_FOR_WRITING)
                 {
                     nodes = take_writable_nodes_locked();
                     if (nodes.empty())

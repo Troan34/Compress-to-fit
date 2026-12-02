@@ -42,6 +42,7 @@ constexpr size_t MAX_BLOCK_SIZE = 4_MiB;
  * @brief Execute actions concurrently
  * @tparam M Passed in model
  * @tparam S Passed in ByteSink
+ * @todo Try memory pools for the output buffers
  */
 export template <Model M, ByteSink S>
 class ConcurrentModel

@@ -164,7 +164,7 @@ target_compile_options(tests PRIVATE $<$<CXX_COMPILER_ID:Clang,GNU>:-Wno-everyth
 target_sources(
     tests
     PRIVATE
-    "test/util/utils.cpp"
+        "test/util/utils.cpp"
 )
 
 add_test(NAME validate_output COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test/scripts/validate_output.py $<TARGET_FILE:Compress-to-fit>)
