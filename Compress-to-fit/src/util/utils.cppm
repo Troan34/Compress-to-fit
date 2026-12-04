@@ -7,5 +7,6 @@
 export module util;
 export import util.core_utils;
 export import util.serializable;
+export import util.buffer_pool;
 export import :text_style;
 export import :fixed_string;
