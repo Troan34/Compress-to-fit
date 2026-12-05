@@ -216,7 +216,8 @@ public:
 	* @param pos Read position.
 	* @param num Number of Sym(s) to read
 	*/
-	static void read_file(const fs::path& in_path, std::vector<Sym>& received_data, size_t const pos = 0, std::streamsize const num = std::numeric_limits<std::streamsize>::max())
+	template <typename T, typename Alloc = std::allocator<T>>
+	static void read_file(const fs::path& in_path, std::vector<T, Alloc>& received_data, size_t const pos = 0, std::streamsize const num = std::numeric_limits<std::streamsize>::max())
 	{
 		if (!fs::exists(in_path))
 		{
@@ -234,9 +235,9 @@ public:
 		{
 			if (num == std::numeric_limits<std::streamsize>::max())
 			{
-				return fs::file_size(in_path) * sizeof(Sym);
+				return fs::file_size(in_path) * sizeof(T);
 			}
-			return num * sizeof(Sym);
+			return num * sizeof(T);
 		}();
 
 		received_data.resize(size_to_read);
@@ -253,7 +254,8 @@ public:
 	* @param pos Read position.
 	* @param num Number of Sym(s) to read
 	*/
-	auto read(std::vector<Sym>& received_data, size_t const pos = 0, std::streamsize const num = std::numeric_limits<std::streamsize>::max()) const -> void
+	template <typename T, typename Alloc = std::allocator<T>>
+	auto read(std::vector<T, Alloc>& received_data, size_t const pos = 0, std::streamsize const num = std::numeric_limits<std::streamsize>::max()) const -> void
 	{
 		read_file(in_file_options.path, received_data, pos, num);
 	}
