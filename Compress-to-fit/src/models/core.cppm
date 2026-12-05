@@ -76,6 +76,7 @@ public:
      */
     auto compress() noexcept(false) -> void
     {
+        auto const memory_resource = std::make_shared<FixedPool>();
         auto const file_size_ = fs::file_size(file_.get_in_file_options().path);
         auto const partition_size = std::min(file_size_ / options_.concurrency, MAX_BLOCK_SIZE);
         auto true_partition_size = 0UZ;
@@ -90,9 +91,9 @@ public:
             }();
 
 
-            auto future = thread_pool.add_task([this, completed_size, true_partition_size, seq_num]//'this' shall be strictly used to access const members, or concurrency capable containers
+            auto future = thread_pool.add_task([this, completed_size, true_partition_size, seq_num, memory_resource]//'this' shall be strictly used to access const members, or concurrency capable containers
             {
-                std::vector<Sym> data_for_task;
+                std::pmr::vector<Sym> data_for_task{ memory_resource.get() };
                 data_for_task.resize(true_partition_size);
 
                 file_.read(data_for_task, completed_size, true_partition_size);

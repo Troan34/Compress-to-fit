@@ -31,6 +31,7 @@ target_sources(
         "src/util/fixed_string.cppm"
         "src/models/core.cppm"
         "src/util/serialization/serializable.cppm"
+        "src/util/memory/fixed_pool.cppm"
     PRIVATE
 )
 
