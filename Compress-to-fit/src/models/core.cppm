@@ -55,6 +55,7 @@ public:
             }}, out_data_{sink}, out_raw_{sink},
             thread_pool{options_.concurrency}
     {
+        std::unique_lock lock{mutex_};
         n_blocks_ = file_.size_in_file() / std::min(file_.size_in_file() / options_.concurrency, MAX_BLOCK_SIZE);
         if (file_.size_in_file() % MAX_BLOCK_SIZE > 0)
             ++n_blocks_;
