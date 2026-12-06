@@ -42,7 +42,6 @@ constexpr size_t MAX_BLOCK_SIZE = 4_MiB;
  * @brief Execute actions concurrently
  * @tparam M Passed in model
  * @tparam S Passed in ByteSink
- * @todo Try memory pools for the output buffers
  */
 export template <Model M, ByteSink S>
 class ConcurrentModel
@@ -83,10 +82,12 @@ public:
         for (size_t completed_size = 0, seq_num{}; completed_size < file_size_; completed_size += true_partition_size, seq_num++)
         {
             //get the true partition size, i.e. the partition can be cut off at the eof
-            true_partition_size = [completed_size, partition_size, file_size_, this]
+            true_partition_size = [completed_size, partition_size, file_size_]-> auto
             {
                 if (completed_size + partition_size > file_size_)
+                {
                     return file_size_ - completed_size;
+                }
                 return partition_size;
             }();
 
@@ -154,8 +155,8 @@ public:
 
 private:
     parser::Options options_;
-    std::vector<std::future<void>> results{};
-    std::atomic<size_t> n_blocks_{};
+    std::vector<std::future<void>> results;
+    std::atomic<size_t> n_blocks_;
     File& file_;
     size_t n_completed_blocks{};
     std::mutex mutex_;//to be used to access results
@@ -186,11 +187,11 @@ private:
             );
             report({.message_ID_or_progress = ProgressType{static_cast<float>(n_completed_blocks) / static_cast<float>(n_blocks_)},
                 .failing_option = {},
-                .compressing = !file_.get_in_file_options().header or options_.force_compression});
+                .compressing = !file_.get_in_file_options().header or options_.force_compression,});
         }
 
         report({.message_ID_or_progress=ProgressType{1.F},
             .failing_option={},
-            .compressing=!file_.get_in_file_options().header or options_.force_compression});
+            .compressing=!file_.get_in_file_options().header or options_.force_compression,});
     }
 };

@@ -7,7 +7,6 @@
 
 module;
 #include <cassert>
-#include <cstddef>
 #include <mio/mmap.hpp>
 #include "../../common/sink.hpp"
 export module models:lz77;
@@ -60,7 +59,7 @@ struct Token
 export using LZ77_Token = Token;
 
 inline constexpr int SEARCH_RATIO = 500;//Ratio of the search buf size and la buf
-inline constexpr auto MAX_WINDOW_SIZE = size_t{ (std::numeric_limits<decltype(LZ77_Token::offset)>::max()) };
+inline constexpr auto MAX_WINDOW_SIZE = size_t{ std::numeric_limits<decltype(LZ77_Token::offset)>::max() };
 /**
  * @brief The size of @ref alg::Rabin::poss_table
  */
@@ -76,7 +75,7 @@ public:
 	Window(const std::span<Sym const>& data_, size_t const window_size) noexcept
 		: data(data_), size_search(0), max_size(std::min(window_size, MAX_WINDOW_SIZE))
 	{
-		if (max_size > data.size()) max_size = data.size();
+		max_size = std::min(max_size, data.size());
 		size_look_ahead = std::floor(max_size / (SEARCH_RATIO + 1));
 		max_size_look_ahead = size_look_ahead;
 		max_size_search = SEARCH_RATIO * max_size_look_ahead;//TODO: BUG: MAX_SIZE_SEARCH GOES OUTSIDE OF RANGE
@@ -92,28 +91,28 @@ public:
 			max_size = MAX_WINDOW_SIZE;
 			break;
 		case COMP_8:
-			max_size = MAX_WINDOW_SIZE >> 1;
+			max_size = MAX_WINDOW_SIZE >> 1UZ;
 			break;
 		case COMP_7:
-			max_size = MAX_WINDOW_SIZE >> 2;
+			max_size = MAX_WINDOW_SIZE >> 2UZ;
 			break;
 		case COMP_6:
-			max_size = MAX_WINDOW_SIZE >> 3;
+			max_size = MAX_WINDOW_SIZE >> 3UZ;
 			break;
 		case COMP_5:
-			max_size = MAX_WINDOW_SIZE >> 4;
+			max_size = MAX_WINDOW_SIZE >> 4UZ;
 			break;
 		case COMP_4:
-			max_size = MAX_WINDOW_SIZE >> 5;
+			max_size = MAX_WINDOW_SIZE >> 5UZ;
 			break;
 		case COMP_3:
-			max_size = MAX_WINDOW_SIZE >> 6;
+			max_size = MAX_WINDOW_SIZE >> 6UZ;
 			break;
 		case COMP_2:
-			max_size = MAX_WINDOW_SIZE >> 7;
+			max_size = MAX_WINDOW_SIZE >> 7UZ;
 			break;
 		case COMP_1:
-			max_size = MAX_WINDOW_SIZE >> 8;
+			max_size = MAX_WINDOW_SIZE >> 8UZ;
 			break;
 		case NO_COMP:
 			max_size = 0;
@@ -122,19 +121,19 @@ public:
 			report({.message_ID_or_progress = ErrorType::LOGIC_ERROR, .failing_option = format_sourceloc(), .compressing = {}});
 			break;
 		}
-		if (max_size > data.size()) max_size = data.size();
+		max_size = std::min(max_size, data.size());
 		size_look_ahead = std::floor(max_size / (SEARCH_RATIO + 1));
 		max_size_look_ahead = size_look_ahead;
 		max_size_search = SEARCH_RATIO * max_size_look_ahead;//TODO: BUG: MAX_SIZE_SEARCH GOES OUTSIDE OF RANGE
 	}
 
 
-	auto begin() const noexcept
+	[[nodiscard]] auto begin() const noexcept
 	{
 		return data.begin() + offset;
 	}
 
-	auto end() const noexcept
+	[[nodiscard]] auto end() const noexcept
 	{
 		return data.begin() + offset + size_search + size_look_ahead + 1;
 	}
@@ -185,7 +184,7 @@ public:
 	[[nodiscard]] constexpr auto get_data() const noexcept{ return data; }
 
 private:
-	const std::span<const Sym> data;
+	std::span<const Sym> const data;
 	size_t size_look_ahead;
 	size_t max_size_look_ahead;
 	size_t size_search;
@@ -196,7 +195,7 @@ private:
 
 namespace alg
 {
-	inline constexpr uint32_t MOD = (1u << 31) - 1;
+	inline constexpr uint32_t MOD = (1U << 31UZ) - 1;
 	inline constexpr uint32_t BASE = Sym::alphabet_size();
 	inline constexpr uint32_t MIN_MATCH = 3;
 	inline constexpr uint32_t MAX_MATCH = 250;
@@ -217,15 +216,19 @@ namespace alg
 		/**
 		 * @pre @p data.max_size() > #MAX_HASH_SIZE
 		 */
-		constexpr Rabin(const Window& data, uint32_t const pos, CompPreset const preset)
+		constexpr Rabin(Window const &data, uint32_t const pos, CompPreset const preset)
 			:data(data), position(pos), MAX_CHAIN(get_max_chain_from_preset(preset))
 		{
 			//compiler will probably use a memset-like optimization
-			for (int i = 0; i < MAX_HASH_SIZE; i++)
+			for (auto i = 0U; i < MAX_HASH_SIZE; i++)
+			{
 				poss_table[i] = -1;
+			}
 
-			for (int i = 0; i < MAX_WINDOW_SIZE; i++)
+			for (auto i = 0U; i < MAX_WINDOW_SIZE; i++)
+			{
 				prev_poss_table[i] = -1;
+			}
 			
 			hash = data[0];
 			for (int i = 1; i < MIN_MATCH and i < data.get_data().size(); i++)//initialize the hash
@@ -235,7 +238,13 @@ namespace alg
 			poss_table[bucket_index(hash)] = position;
 		}
 
-		Rabin& operator=(const Rabin&) = delete;
+		Rabin(Rabin const &) = delete;
+		auto operator=(Rabin const&) -> Rabin& = delete;
+
+		Rabin(Rabin &&) = default;
+		auto operator=(Rabin &&) -> Rabin& = delete;
+
+		~Rabin() = default;
 
 		/**
 		 * @brief Roll and add the hash to the symbol_positions
@@ -269,7 +278,7 @@ namespace alg
 		/**
 		 * @brief Find the biggest pattern between the look ahead buffer and search buffer
 		 */
-		constexpr auto find_pattern() const -> Token
+		[[nodiscard]] constexpr auto find_pattern() const -> Token
 		{
 			uint8_t best_length = 0;
 			uint16_t best_offset = 0;
@@ -293,24 +302,28 @@ namespace alg
 			}
 
 			if (position + best_length < data.get_data().size())
+			{
 				return Token{ .offset = best_offset, .length = best_length, .symbol = data[position + best_length] };
+			}
 			else
+			{
 				return Token{ .offset = best_offset, .length = --best_length, .symbol = data[position + best_length] };
+			}
 		}
 
 
-		[[nodiscard]] auto get_pos() const noexcept
+		[[nodiscard]] constexpr auto get_pos() const noexcept
 		{
 			return position;
 		}
 
 	private:
-		const Window& data;
+		Window const & data;
 		uint32_t hash = 0;
 		uint32_t position;
 		int32_t poss_table[MAX_HASH_SIZE];//int because we keep -1 as placeholder (we aren't outputting 2^32 offsets anyway)
 		int32_t prev_poss_table[MAX_WINDOW_SIZE];
-		const size_t MAX_CHAIN;
+		size_t const MAX_CHAIN;
 
 		[[nodiscard]] constexpr static auto bucket_index(uint32_t const hash_) noexcept -> uint32_t
 		{
@@ -336,7 +349,7 @@ namespace alg
 			}
 		}
 
-		[[nodiscard]] constexpr static auto get_max_chain_from_preset(CompPreset const preset) noexcept -> size_t
+		[[nodiscard]] constexpr static auto get_max_chain_from_preset(CompPreset const preset) -> size_t
 		{
 			switch (preset)
 			{
@@ -384,7 +397,9 @@ public:
 		constexpr size_t len2 = sizeof(decltype(uncompressed_length_));
 
 		if (data.size() < len1 + len2)
-			throw std::out_of_range("LZ77 block size is too small");
+		{
+			report({.message_ID_or_progress = ErrorType::LOGIC_ERROR, .failing_option = "LZ77 block size is too small" , .compressing = {}});
+		}
 
 		decltype(compressed_length_) compressed_length;
 		decltype(uncompressed_length_) uncompressed_length;
@@ -447,31 +462,31 @@ public:
 	 * @brief Convert the block into a byte buffer
 	 */
 	template <ByteSink Sink = byte_sinks::VectorSink<>>
-	void serialize(Sink& sink) const noexcept
+	auto serialize(Sink& sink) const noexcept -> void
 	{
 		sink.append(as_bytes_le(compressed_length_));
 		sink.append(as_bytes_le(uncompressed_length_));
 		sink.append({ reinterpret_cast<std::byte const*>(buffer_.data()), buffer_.size() * sizeof(typename decltype(buffer_)::value_type) });
 	}
 
-	void write_to(std::ofstream& output) const
+	auto write_to(std::ofstream& output) const -> void
 	{
 		constexpr size_t len1 = sizeof(decltype(compressed_length_));
 		constexpr size_t len2 = sizeof(decltype(uncompressed_length_));
 
-		output.write(reinterpret_cast<char const*>(&compressed_length_), len1);
-		output.write(reinterpret_cast<char const*>(&uncompressed_length_), len2);
-		output.write(reinterpret_cast<char const*>(buffer_.data()), buffer_.size() * sizeof(typename decltype(buffer_)::value_type));
+		output.write(reinterpret_cast<char const *>(&compressed_length_), len1);
+		output.write(reinterpret_cast<char const *>(&uncompressed_length_), len2);
+		output.write(reinterpret_cast<char const *>(buffer_.data()), buffer_.size() * sizeof(typename decltype(buffer_)::value_type));
 	}
 
-	void push_back(LZ77_Token const token)
+	auto push_back(LZ77_Token const token) -> void
 	{
 		compressed_length_ += sizeof(LZ77_Token);
 		uncompressed_length_ += token.length + sizeof(decltype(LZ77_Token::symbol));
 		buffer_.push_back(token);
 	}
 
-	void clear() noexcept
+	auto clear() noexcept -> void
 	{
 		buffer_.clear();
 		compressed_length_ = 0;
@@ -482,11 +497,11 @@ public:
 
 	[[nodiscard]] constexpr auto size() const noexcept { return buffer_.size(); }
 	[[nodiscard]] constexpr auto size_bytes() const noexcept -> size_t { return buffer_.size() * sizeof(LZ77_Token); }
-	[[nodiscard]] constexpr auto compressed_length() const noexcept {return compressed_length_;}
-	[[nodiscard]] constexpr auto uncompressed_length() const noexcept {return uncompressed_length_;}
-	[[nodiscard]] constexpr auto const& operator[](size_t const index) const noexcept {return buffer_[index];}
-	[[nodiscard]] constexpr auto begin() const noexcept {return buffer_.begin();}
-	[[nodiscard]] constexpr auto end() const noexcept {return buffer_.end();}
+	[[nodiscard]] constexpr auto compressed_length() const noexcept { return compressed_length_; }
+	[[nodiscard]] constexpr auto uncompressed_length() const noexcept { return uncompressed_length_; }
+	[[nodiscard]] constexpr auto const& operator[](size_t const index) const noexcept { return buffer_[index]; }
+	[[nodiscard]] constexpr auto begin() const noexcept { return buffer_.begin(); }
+	[[nodiscard]] constexpr auto end() const noexcept { return buffer_.end(); }
 
 	template <typename Self>
 	auto&& buffer(this Self& self) noexcept
@@ -501,8 +516,6 @@ public:
 		assert(index < buffer_.size());
 		return buffer_[index];
 	}
-
-
 
 };
 
@@ -535,7 +548,6 @@ public:
 		out_data.clear();
 		out_data.reserve(raw_data_.size() / sizeof(LZ77_Token));
 
-		size_t consumed_tokens{};
 		//loop over the stream
 		for (auto i = raw_data_.begin(); i != raw_data_.end();)
 		{
@@ -548,7 +560,6 @@ public:
 			this->pattern_matcher.value().roll_hash(num_of_rolls);//roll, updates the hash and position
 			this->window.value().slide(num_of_rolls);
 			i += num_of_rolls;
-			consumed_tokens += num_of_rolls;
 
 			out_data.push_back(token);
 		}

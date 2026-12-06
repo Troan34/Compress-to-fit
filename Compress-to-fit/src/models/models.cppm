@@ -19,7 +19,7 @@ import util.serializable;
 export void process_file(parser::Options const& options, StatusSink& status_sink)
 {
     File file{options};
-    byte_sinks::StreamSink sink{ .out = file.get_ref_out_stream() };
+    byte_sinks::StreamSink sink{ file.get_ref_out_stream() };
 
     if (!file.get_in_file_options().header or options.force_compression)//it's a normal file or -fc option
     {

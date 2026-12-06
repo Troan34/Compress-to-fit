@@ -89,11 +89,21 @@ export namespace byte_sinks
     /**
      * @brief Sink to a std::ostream
      */
-    struct StreamSink
+    class StreamSink
     {
-        std::ostream& out;
-        std::array<std::byte, 64_KiB> buffer{};
-        std::size_t used{};
+    public:
+        explicit StreamSink(std::ostream& out)
+            : out(out)
+        {
+        }
+        ~StreamSink() { flush(); }
+
+        StreamSink(StreamSink const &) = delete;
+        auto operator=(StreamSink const &) = delete;
+
+        StreamSink(StreamSink &&) = default;
+        auto operator=(StreamSink &&) = delete;
+
         void append(std::span<std::byte const> data)
         {
             if (data.size() <= buffer.size() - used)
@@ -118,13 +128,18 @@ export namespace byte_sinks
                 }
             }
         }
-        ~StreamSink() { flush(); }
+
+    private:
 
         auto flush() noexcept(false) -> void
         {
             out.write(reinterpret_cast<const char*>(buffer.data()), used);
             used = 0;
         }
+
+        std::ostream& out;
+        std::array<std::byte, 64_KiB> buffer{};
+        std::size_t used{};
     };
 
     /**
@@ -142,13 +157,14 @@ export namespace byte_sinks
 }
 
 /**
- * @tparam T Shall fulfill the SerializableTo concept
+ * @brief Write object to disk
+ * @tparam T Shall fulfill the Serializable concept
  * @param[in] obj The object to serialize
  * @param os The file stream where the serialized \p obj is written to
  */
-export template<typename T>
+export template<Serializable T>
 void write_to_disk(T const& obj, std::ofstream& os)
 {
-    byte_sinks::StreamSink sink{.out = os};
+    byte_sinks::StreamSink sink{os};
     serialize_to(obj, sink);
 }
