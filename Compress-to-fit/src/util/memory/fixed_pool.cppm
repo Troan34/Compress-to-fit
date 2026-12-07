@@ -54,7 +54,7 @@ public:
         return new_chunk;
     }
 
-    auto release_chunk(void* ptr, std::size_t const size, std::size_t const alignment) -> void
+    auto release_chunk(void* ptr) -> void
     {
         std::unique_lock lock{chunk_mutex};//Just own the thing, it won't last much
         for (auto i = 0UZ; i < chunks.size(); ++i)
@@ -87,7 +87,7 @@ private:
 
     auto do_deallocate(void* ptr, std::size_t size, std::size_t alignment) -> void override
     {
-        chunks.release_chunk(ptr, size, alignment);
+        chunks.release_chunk(ptr);
     }
 
     [[nodiscard]] auto do_is_equal(memory_resource const& other) const noexcept -> bool override
