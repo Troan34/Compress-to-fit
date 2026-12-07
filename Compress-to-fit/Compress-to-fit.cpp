@@ -7,11 +7,9 @@
 #include "src/util/macros.hpp"
 #include "src/common/sink.hpp"
 
-import util;
 import sink;
 import parser;
 import models;
-import util;
 import std.compat;
 
 int main(int argc, char* argv[])

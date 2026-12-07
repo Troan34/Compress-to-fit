@@ -10,16 +10,10 @@
 #include <QDebug>
 #include "src/gui/interface.hpp"
 #include "src/gui/fs_helper.hpp"
-#include "src/gui/common.hpp"
 #include "src/gui/sink.hpp"
-
-import util;
-
 import parser;
 import models;
-import util;
 import std.compat;
-
 
 
 int main(int argc, char* argv[])
