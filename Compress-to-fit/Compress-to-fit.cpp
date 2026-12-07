@@ -14,9 +14,6 @@ import models;
 import util;
 import std.compat;
 
-namespace fs = std::filesystem;
-
-
 int main(int argc, char* argv[])
 {
 	WIN_CALL(SetConsoleOutputCP(CP_UTF8));
