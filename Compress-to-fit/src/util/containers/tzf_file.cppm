@@ -14,7 +14,7 @@ module;
 #include "../../for_intellisense/everything.hpp"
 #endif
 
-export module containers:file;
+export module containers.file;
 
 import parser;
 import std.compat;

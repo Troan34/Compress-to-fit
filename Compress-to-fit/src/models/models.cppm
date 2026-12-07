@@ -8,8 +8,13 @@ module;
 #include "mio/mmap.hpp"
 #include "../common/sink.hpp"
 export module models;
-export import :lz77;
+import models.concurrent_model;
+import models.lz77;
+
 import util.serializable;
+import containers.file;
+import parser;
+import std;
 
 /**
  * @brief The actual "main" of the program

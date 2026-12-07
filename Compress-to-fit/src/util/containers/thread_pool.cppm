@@ -5,7 +5,7 @@
 *   Implements a simple thread pool
 */
 
-export module containers:thread_pool;
+export module containers.thread_pool;
 import std.compat;
 
 

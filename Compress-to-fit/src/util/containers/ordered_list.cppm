@@ -7,8 +7,8 @@
 
 module;
 #include <cassert>
-export module containers:concurrent_file_queue;
-import :file;
+export module containers.concurrent_ordered_list;
+import containers.file;
 import util;
 import std.compat;
 
@@ -29,26 +29,23 @@ struct Node
 
 
 /**
- * @brief First sequence in first sequence out, i.e. the data is written in the order given to the 'insert()' member function.
- * @tparam T Must implement write_to(ofstream&) or be trivially copyable
+ * @brief Thread safe FIFO list with ByteSink consumer, i.e. the data is written in the order given to the 'insert()' member function.
  *
  * @details Implemented as doubly linked list. A separate write thread is spawned.
  *
  * @note Because the list will own the elements, consider using a memory pool (e.g. pmr) as to not reallocate memory.
  *       Do NOT expect this stuff to be cache friendly in ANY way.
  */
-export template <typename T, ByteSink S, size_t LEAST_NODES_FOR_WRITING = 1>
-    requires SerializableTo<T, S> ||
-            (std::ranges::range<T> && SerializableTo<std::ranges::range_value_t<T>, S>)
-class ConcOrderedFileList
+export template <Serializable T, ByteSink S, size_t LEAST_NODES_FOR_WRITING = 1>
+class OrderedList
 {
 public:
-    explicit ConcOrderedFileList(S& sink)
+    explicit OrderedList(S& sink)
         : sink_(sink)
     {
     }
 
-    ~ConcOrderedFileList()
+    ~OrderedList()
     {
         {
             std::lock_guard lock{mut};
@@ -59,12 +56,12 @@ public:
     }
 
     //we really don't want to copy a concurrent container with access to a file
-    ConcOrderedFileList(ConcOrderedFileList const&) = delete;
-    auto operator=(ConcOrderedFileList const&) -> ConcOrderedFileList& = delete;
+    OrderedList(OrderedList const&) = delete;
+    auto operator=(OrderedList const&) -> OrderedList& = delete;
 
     //TODO: I could get around to actually implementing these
-    ConcOrderedFileList(ConcOrderedFileList&&) noexcept = delete;
-    auto operator=(ConcOrderedFileList&&) noexcept -> ConcOrderedFileList& = delete;
+    OrderedList(OrderedList&&) noexcept = delete;
+    auto operator=(OrderedList&&) noexcept -> OrderedList& = delete;
 
     /**
      * @brief Inserts an element to the list, which it will own. THE FIRST ELEMENT MUST HAVE SEQUENCE NUMBER == 0, check warning for additional info.
@@ -164,7 +161,7 @@ private:
     bool called_writer{false};
     mutable std::mutex mut;
     std::condition_variable writer_notifier;
-    std::jthread writer{std::bind_front(&ConcOrderedFileList::write_file, this)};
+    std::jthread writer{std::bind_front(&OrderedList::write_file, this)};
 
 
     /**
@@ -221,7 +218,7 @@ private:
         auto nodes = std::vector<std::unique_ptr<Node<T, S>>>{};
         for (;;)
         {
-            // empty  or  we are missing a node
+            //   empty or  we  are  missing a node
             if (!tail_ or tail_->sequence_num_ != expected_sequence_num_)
                 break;
 

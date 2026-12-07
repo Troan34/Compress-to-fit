@@ -5,7 +5,7 @@
 module;
 #include "mio/mmap.hpp"
 #include "../common/sink.hpp"
-export module models:core;
+export module models.concurrent_model;
 import std;
 import parser;
 import containers;
@@ -161,8 +161,8 @@ private:
     size_t n_completed_blocks{};
     std::mutex mutex_;//to be used to access results
     std::jthread progress_checker;
-    ConcOrderedFileList<typename M::block_type, S> out_data_;
-    ConcOrderedFileList<typename M::data_type, S> out_raw_;
+    OrderedList<typename M::block_type, S> out_data_;
+    OrderedList<typename M::data_type, S> out_raw_;
     ThreadPool thread_pool;
 
 

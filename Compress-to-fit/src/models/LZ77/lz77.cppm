@@ -9,7 +9,7 @@ module;
 #include <cassert>
 #include <mio/mmap.hpp>
 #include "../../common/sink.hpp"
-export module models:lz77;
+export module models.lz77;
 
 #ifdef __INTELLISENSE__
 #include "../../../for_intellisense/everything.hpp"
@@ -19,7 +19,6 @@ export import util;
 import std.compat;
 import parser;
 import containers;
-import :core;
 
 
 #pragma pack(push, 1)
@@ -371,7 +370,7 @@ namespace alg
 /**
  * @brief Represents a block of data encoded by LZ77.
  */
-template <typename Alloc = std::allocator<LZ77_Token>>
+export template <typename Alloc = std::allocator<LZ77_Token>>
 class LZ77Block
 {
 private:
@@ -516,7 +515,7 @@ public:
 };
 
 
-template<typename Alloc = std::allocator<LZ77Block<>::value_type>, typename DataAlloc = std::allocator<Sym>>
+export template<typename Alloc = std::allocator<LZ77Block<>::value_type>, typename DataAlloc = std::allocator<Sym>>
 class LZ77Model
 {
 public:

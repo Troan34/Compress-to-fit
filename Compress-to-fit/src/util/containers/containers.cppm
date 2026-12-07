@@ -4,9 +4,8 @@
 *
 *   'containers' module interface
 */
-
 export module containers;
-export import :concurrent_file_buffer;
-export import :concurrent_file_queue;
-export import :file;
-export import :thread_pool;
+export import containers.concurrent_ring_buffer;
+export import containers.concurrent_ordered_list;
+export import containers.file;
+export import containers.thread_pool;

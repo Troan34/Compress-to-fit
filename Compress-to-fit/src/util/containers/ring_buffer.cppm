@@ -9,30 +9,30 @@ module;
 #if defined(__INTELLISENSE__)
 #include "../../for_intellisense/everything.hpp"
 #endif
-export module containers:concurrent_file_buffer;
+export module containers.concurrent_ring_buffer;
 import util;
-import :file;
+import containers.file;
 import std.compat;
 
 
 /**
- * @brief Ring buffer where if size > capacity, the oldest elements are written to stream.
+ * @brief Thread safe ring buffer where if size > capacity, the oldest elements are written to stream.
  *		  At least the most recent #minimum_size_ number of elements shall be available for reading.
  * @tparam T type stored, must be trivially copyable
  */
 export template <typename T, ByteSink S>
 	requires SerializableTo<T, S> ||
 		(std::ranges::range<T> && SerializableTo<std::ranges::range_value_t<T>, S>)
-class ConcurrentRingBuffer
+class RingBuffer
 {
 public:
-	ConcurrentRingBuffer(S& sink, size_t const minimum_size)
+	RingBuffer(S& sink, size_t const minimum_size)
 		:sink_(sink), minimum_size_(minimum_size)
 	{
 		reserve(1.5f * minimum_size_);
 	}
 
-	~ConcurrentRingBuffer()
+	~RingBuffer()
 	{
 		auto const elements_to_write_n = index_ - written_index_;
 		sink_.append({reinterpret_cast<char const*>(&data_[modulo_index(written_index_)]), elements_to_write_n * sizeof(T)});
@@ -201,4 +201,4 @@ private:
 
 export template <typename T>
 	requires SerializableTo<T, byte_sinks::StreamSink>
-using ConcurrentRingFileBuffer = ConcurrentRingBuffer<T, byte_sinks::StreamSink>;
+using ConcurrentRingFileBuffer = RingBuffer<T, byte_sinks::StreamSink>;

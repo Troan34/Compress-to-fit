@@ -19,9 +19,9 @@ target_sources(
     PUBLIC FILE_SET CXX_MODULES FILES
         "src/parser/cli_parser.cppm"
         "src/util/utils.cppm"
-        "src/util/containers/file_management.cppm"
-        "src/util/containers/file_buffer.cppm"
-        "src/util/containers/file_list.cppm"
+        "src/util/containers/tzf_file.cppm"
+        "src/util/containers/ring_buffer.cppm"
+        "src/util/containers/ordered_list.cppm"
         "src/util/core_utils.cppm"
         "src/util/containers/containers.cppm"
         "src/util/containers/thread_pool.cppm"
@@ -29,7 +29,7 @@ target_sources(
         "src/models/LZ77/lz77.cppm"
         "src/util/text_style.cppm"
         "src/util/fixed_string.cppm"
-        "src/models/core.cppm"
+        "src/models/concurrent_model.cppm"
         "src/util/serialization/serializable.cppm"
         "src/util/memory/fixed_pool.cppm"
     PRIVATE
