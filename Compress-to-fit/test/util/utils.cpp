@@ -11,6 +11,9 @@ TEST_CASE("Count matching substring size", "[util]")
 	REQUIRE(count_equal(std::span<int const>{arr1}, std::span<int const>{arr2}, 10) == 2);
 	REQUIRE(count_equal(std::span<int const>{arr1}, std::span<int const>{arr2}, 0) == 0);
 	REQUIRE(count_equal(std::span<int const>{arr1}, std::span<int const>{arr2}, 1) == 1);
+
+	std::array arr3{ 0, 2, 2, 31, 312, 234 };
+	REQUIRE(count_equal(std::span<int const>{arr2}, std::span<int const>{arr3}, 3) == 3);//test post
 }
 
 TEST_CASE("Verify to_bytes[_le] utils", "[util]")

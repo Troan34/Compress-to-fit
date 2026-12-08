@@ -14,12 +14,12 @@ void GuiSink::report(Status const& status) noexcept(false)
     if (std::holds_alternative<ErrorType>(status.message_ID_or_progress))
     {
         emit errorReceived(std::get<ErrorType>(status.message_ID_or_progress),
-        QString::fromStdString(status.failing_option.value_or("")));
+        QString::fromStdString(status.failure.value_or("")));
     }
     else if (std::holds_alternative<WarningType>(status.message_ID_or_progress))
     {
         emit warningReceived(std::get<WarningType>(status.message_ID_or_progress),
-           QString::fromStdString(status.failing_option.value_or("")));
+           QString::fromStdString(status.failure.value_or("")));
     }
     else if (std::holds_alternative<ProgressType>(status.message_ID_or_progress))
     {

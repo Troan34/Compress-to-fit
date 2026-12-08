@@ -56,22 +56,24 @@ std::expected<Token, ErrorType> lex(const std::string& option)
 	TokenType token_type;
 
 	//Find TokenType by checking if token_string is equal to any command
-	if (token_string == token_strings[static_cast<size_t>(TokenType::COMPRESSION_PRESET)]) token_type = TokenType::COMPRESSION_PRESET;
-	else if (token_string == token_strings[static_cast<size_t>(TokenType::FILENAME_IN)]) token_type = TokenType::FILENAME_IN;
-	else if (token_string == token_strings[static_cast<size_t>(TokenType::FILENAME_OUT)]) token_type = TokenType::FILENAME_OUT;
-	else if (token_string == token_strings[static_cast<size_t>(TokenType::N_FILES)]) token_type = TokenType::N_FILES;
-	else if (token_string == token_strings[static_cast<size_t>(TokenType::SIZE_FILES)]) token_type = TokenType::SIZE_FILES;
-	else if (token_string == token_strings[static_cast<size_t>(TokenType::LONG_HELP)]) token_type = TokenType::LONG_HELP;
-	else if (token_string == token_strings[static_cast<size_t>(TokenType::HELP)]) token_type = TokenType::HELP;
-	else if (token_string == token_strings[static_cast<size_t>(TokenType::FORCE_COMPRESSION)]) token_type = TokenType::FORCE_COMPRESSION;
-	else if (token_string == token_strings[static_cast<size_t>(TokenType::DELETE_INPUT)]) token_type = TokenType::DELETE_INPUT;
-	else if (token_string == token_strings[static_cast<size_t>(TokenType::COMPRESSOR_TYPE)]) token_type = TokenType::COMPRESSOR_TYPE;
-	else if (token_string == token_strings[static_cast<size_t>(TokenType::CONCATENATE)]) token_type = TokenType::CONCATENATE;
-	else if (token_string == token_strings[static_cast<size_t>(TokenType::DO_DECOMP_AFTER_CONCAT)]) token_type = TokenType::DO_DECOMP_AFTER_CONCAT;
-	else if (token_string == token_strings[static_cast<size_t>(TokenType::DO_NOT_DECOMP_AFTER_CONCAT)]) token_type = TokenType::DO_NOT_DECOMP_AFTER_CONCAT;
-	else if (token_string == token_strings[static_cast<size_t>(TokenType::CONCURRENCY)]) token_type = TokenType::CONCURRENCY;
+	if (token_string == token_strings[static_cast<size_t>(TokenType::COMPRESSION_PRESET)]) { token_type = TokenType::COMPRESSION_PRESET; }
+	else if (token_string == token_strings[static_cast<size_t>(TokenType::FILENAME_IN)]) { token_type = TokenType::FILENAME_IN; }
+	else if (token_string == token_strings[static_cast<size_t>(TokenType::FILENAME_OUT)]) { token_type = TokenType::FILENAME_OUT; }
+	else if (token_string == token_strings[static_cast<size_t>(TokenType::N_FILES)]) { token_type = TokenType::N_FILES; }
+	else if (token_string == token_strings[static_cast<size_t>(TokenType::SIZE_FILES)]) { token_type = TokenType::SIZE_FILES; }
+	else if (token_string == token_strings[static_cast<size_t>(TokenType::LONG_HELP)]) { token_type = TokenType::LONG_HELP; }
+	else if (token_string == token_strings[static_cast<size_t>(TokenType::HELP)]) { token_type = TokenType::HELP; }
+	else if (token_string == token_strings[static_cast<size_t>(TokenType::FORCE_COMPRESSION)]) { token_type = TokenType::FORCE_COMPRESSION; }
+	else if (token_string == token_strings[static_cast<size_t>(TokenType::DELETE_INPUT)]) { token_type = TokenType::DELETE_INPUT; }
+	else if (token_string == token_strings[static_cast<size_t>(TokenType::COMPRESSOR_TYPE)]) { token_type = TokenType::COMPRESSOR_TYPE; }
+	else if (token_string == token_strings[static_cast<size_t>(TokenType::CONCATENATE)]) { token_type = TokenType::CONCATENATE; }
+	else if (token_string == token_strings[static_cast<size_t>(TokenType::DO_DECOMP_AFTER_CONCAT)]) { token_type = TokenType::DO_DECOMP_AFTER_CONCAT; }
+	else if (token_string == token_strings[static_cast<size_t>(TokenType::DO_NOT_DECOMP_AFTER_CONCAT)]) { token_type = TokenType::DO_NOT_DECOMP_AFTER_CONCAT; }
+	else if (token_string == token_strings[static_cast<size_t>(TokenType::CONCURRENCY)]) { token_type = TokenType::CONCURRENCY; }
 	else
-		report({.message_ID_or_progress = ErrorType::SYNTAX_ERROR, .failing_option = token_string, .compressing = {}});
+	{
+		report({.message_ID_or_progress = ErrorType::SYNTAX_ERROR, .failure = token_string, .compressing = {}});
+	}
 
 		
 
@@ -91,14 +93,14 @@ std::expected<Token, ErrorType> lex(const std::string& option)
 		{
 			//Test if we can find and access the input file
 			if (!fs::exists(token_value))
-				report({.message_ID_or_progress = ErrorType::PATH_NOT_FOUND, .failing_option = token_value, .compressing = {}});
+				report({.message_ID_or_progress = ErrorType::PATH_NOT_FOUND, .failure = token_value, .compressing = {}});
 
 			if (std::ifstream file(token_value); !file.is_open())
-				report({.message_ID_or_progress = ErrorType::PATH_NOT_ACCESSIBLE, .failing_option = token_value, .compressing = {}});
+				report({.message_ID_or_progress = ErrorType::PATH_NOT_ACCESSIBLE, .failure = token_value, .compressing = {}});
 
 			value.emplace<fs::path>(token_value);
+			break;
 		}
-		break;
 		case TokenType::FILENAME_OUT:
 		{
 			fs::path path{ token_value };
@@ -117,8 +119,8 @@ std::expected<Token, ErrorType> lex(const std::string& option)
 			path.replace_extension(FILE_EXTENSION);
 
 			value.emplace<fs::path>(path);
+			break;
 		}
-		break;
 		case TokenType::COMPRESSOR_TYPE:
 		{
 			std::ranges::transform(token_value, token_value.begin(), [](char c) { return std::toupper(c); });
@@ -133,9 +135,9 @@ std::expected<Token, ErrorType> lex(const std::string& option)
 			}
 
 			if (std::holds_alternative<std::monostate>(value))
-				report({.message_ID_or_progress = ErrorType::SYNTAX_ERROR, .failing_option = token_string + token_value, .compressing = {}});
+				report({.message_ID_or_progress = ErrorType::SYNTAX_ERROR, .failure = token_string + token_value, .compressing = {}});
+			break;
 		}
-		break;
 		case TokenType::COMPRESSION_PRESET:
 		{
 			//Convert and check the compression preset
@@ -143,56 +145,56 @@ std::expected<Token, ErrorType> lex(const std::string& option)
 			auto [_, ec] = std::from_chars(token_value.data(), token_value.data() + token_value.size(), value_cmpr);
 
 			if (ec != std::errc() or (value_cmpr > CompPreset::COMP_MAX or value_cmpr < CompPreset::NO_COMP))//if not a number or outside of our range
-				report({.message_ID_or_progress = ErrorType::VALUE_ERROR, .failing_option = token_string + token_value, .compressing = {}});
+				report({.message_ID_or_progress = ErrorType::VALUE_ERROR, .failure = token_string + token_value, .compressing = {}});
 
 			value.emplace<size_t>(value_cmpr);
+			break;
 		}
-		break;
 		case TokenType::N_FILES:
 		{
-			int value_temp;
+			auto value_temp = 0UZ;
 			auto [_, ec] = std::from_chars(token_value.data(), token_value.data() + token_value.size(), value_temp);
 
 			if (ec != std::errc() or (value_temp > N_FILES_LIMIT or value_temp < 1))//if less than 1 or over N_FILES_LIMIT
-				report({.message_ID_or_progress = ErrorType::VALUE_ERROR, .failing_option = token_string + token_value, .compressing = {}});
+				report({.message_ID_or_progress = ErrorType::VALUE_ERROR, .failure = token_string + token_value, .compressing = {}});
 
 			value.emplace<size_t>(value_temp);
+			break;
 		}
-		break;
 		case TokenType::SIZE_FILES:
 		{
-			int value_temp;
+			auto value_temp = 0UZ;
 			auto [_, ec] = std::from_chars(token_value.data(), token_value.data() + token_value.size(), value_temp);
 
 			if (ec != std::errc() or (value_temp < SIZE_FILES_MIN))//if negative or under SIZE_FILES_MIN
-				report({.message_ID_or_progress = ErrorType::VALUE_ERROR, .failing_option = token_string + token_value, .compressing = {}});
+				report({.message_ID_or_progress = ErrorType::VALUE_ERROR, .failure = token_string + token_value, .compressing = {}});
 
 			value.emplace<size_t>(value_temp);
+			break;
 		}
-		break;
 		case TokenType::CONCURRENCY:
 		{
-			size_t value_temp;
+			auto value_temp = 0UZ;
 			auto [_, ec] = std::from_chars(token_value.data(), token_value.data() + token_value.size(), value_temp);
 
 			if (ec != std::errc())
-				report({.message_ID_or_progress = ErrorType::VALUE_ERROR, .failing_option = token_string + token_value, .compressing = {}});
+				report({.message_ID_or_progress = ErrorType::VALUE_ERROR, .failure = token_string + token_value, .compressing = {}});
 
 			if (value_temp < 0)
-				report({.message_ID_or_progress=WarningType::CONCURRENCY_OUT_OF_RANGE_LOWER, .failing_option = token_string + token_value, .compressing = {}});
+				report({.message_ID_or_progress=WarningType::CONCURRENCY_OUT_OF_RANGE_LOWER, .failure = token_string + token_value, .compressing = {}});
 
 			if (value_temp > std::thread::hardware_concurrency())
-				report({.message_ID_or_progress=WarningType::CONCURRENCY_OUT_OF_RANGE_UPPER, .failing_option = token_string + token_value, .compressing = {}});
+				report({.message_ID_or_progress=WarningType::CONCURRENCY_OUT_OF_RANGE_UPPER, .failure = token_string + token_value, .compressing = {}});
 
 			//I had no fucking idea size_t had suffix 'UZ'
 			value_temp = std::clamp(value_temp, 0UZ, static_cast<size_t>(std::thread::hardware_concurrency()));
 
 			value.emplace<size_t>(value_temp);
+			break;
 		}
-		break;
 		default:
 			report({ .message_ID_or_progress=static_cast<ErrorType>(-1),
-					.failing_option=format_sourceloc() + ": unreachable branch",
+					.failure=format_sourceloc() + ": unreachable branch",
 					.compressing={}});
 	}
 
@@ -203,7 +205,7 @@ std::expected<Token, ErrorType> lex(const std::string& option)
 auto parse(int argc, char* argv[]) -> Options
 {
 	if (argc == 1)
-		report({.message_ID_or_progress = ErrorType::SYNTAX_ERROR, .failing_option = "No arguments given.", .compressing = {}});
+		report({.message_ID_or_progress = ErrorType::SYNTAX_ERROR, .failure = "No arguments given.", .compressing = {}});
 
 	Options options;
 	//Parse the cli
@@ -233,7 +235,7 @@ auto parse(int argc, char* argv[]) -> Options
 			}
 
 			if (!valid)
-				report({.message_ID_or_progress = ErrorType::PATH_INVALID, .failing_option = option, .compressing = {}});
+				report({.message_ID_or_progress = ErrorType::PATH_INVALID, .failure = option, .compressing = {}});
 		}
 
 		auto token = lex(option);
@@ -268,41 +270,53 @@ auto parse(int argc, char* argv[]) -> Options
 			case TokenType::LONG_HELP:
 				options.need_help = std::get<bool>(token.value().get_value());
 				if (index + 1 < argc)
+				{
 					index--;
+				}
 				break;
 			case TokenType::FORCE_COMPRESSION:
 				options.force_compression = std::get<bool>(token.value().get_value());
 				if (index + 1 < argc)
+				{
 					index--;
+				}
 				break;
 			case TokenType::DELETE_INPUT:
 				options.delete_input = std::get<bool>(token.value().get_value());
 				if (index + 1 < argc)
+				{
 					index--;
+				}
 				break;
 			case TokenType::CONCATENATE:
 				options.concatenate_files = std::get<bool>(token.value().get_value());
 				if (index + 1 < argc)
+				{
 					index--;
+				}
 				break;
 			case TokenType::DO_DECOMP_AFTER_CONCAT:
 				options.decomp_after_concat = std::get<bool>(token.value().get_value());
 				if (index + 1 < argc)
+				{
 					index--;
+				}
 				break;
 			case TokenType::DO_NOT_DECOMP_AFTER_CONCAT:
 				if (index + 1 < argc)
+				{
 					index--;
+				}
 				break;
 			default:
-				std::terminate();
+				report({.message_ID_or_progress = ErrorType::LOGIC_ERROR, .failure = "TokenType added in lex was not also added to parse\n" + format_sourceloc(), .compressing = {}});
 				break;
 			}
 
 		}
 		else
 		{
-			report({.message_ID_or_progress = token.error(), .failing_option = option, .compressing = {}});
+			report({.message_ID_or_progress = token.error(), .failure = option, .compressing = {}});
 		}
 	}
 
@@ -315,9 +329,9 @@ auto parse(int argc, char* argv[]) -> Options
 auto finalize_options(Options& options) -> void
 {
 	if (fs::is_directory(options.filename_in) and !options.concatenate_files)//tried de/compressing a dir
-		report({.message_ID_or_progress = ErrorType::DIR_COMPRESSION, .failing_option = options.filename_in.string(), .compressing = {}});
+		report({.message_ID_or_progress = ErrorType::DIR_COMPRESSION, .failure = options.filename_in.string(), .compressing = {}});
 	else if (options.filename_in.has_filename() and options.concatenate_files)//tried concatenating a file
-		report({.message_ID_or_progress = ErrorType::PATH_INVALID, .failing_option = options.filename_in.string(), .compressing = {}});
+		report({.message_ID_or_progress = ErrorType::PATH_INVALID, .failure = options.filename_in.string(), .compressing = {}});
 
 	//swap ifs
 	if (options.filename_in.empty() or options.filename_in.string().find_first_not_of(' ') == std::string::npos)//if filename_in is empty
@@ -325,7 +339,7 @@ auto finalize_options(Options& options) -> void
 		if (options.concatenate_files)
 			options.filename_in = fs::current_path();
 		else if (!options.need_help)
-			report({.message_ID_or_progress = ErrorType::MISSING_ARGUMENT, .failing_option = token_strings[static_cast<int>(TokenType::FILENAME_IN)].data(), .compressing = {}});
+			report({.message_ID_or_progress = ErrorType::MISSING_ARGUMENT, .failure = token_strings[static_cast<int>(TokenType::FILENAME_IN)].data(), .compressing = {}});
 		else
 			throw HelpException{};
 	}

@@ -20,7 +20,7 @@ struct ProgressType
 struct Status
 {
     std::variant<ErrorType, WarningType, ProgressType> message_ID_or_progress;//ID of the error/warning or amount of progress from 0 to 1
-    std::optional<std::string> failing_option;//option causing error/warn, i.e. './ctf -wrongSyntax' prints -wrongSyntax <- Error[3]: the syntax...
+    std::optional<std::string> failure;//option causing error/warn, i.e. './ctf -wrongSyntax' prints -wrongSyntax <- Error[3]: the syntax...
                                               //So this contains '-wrongSyntax'
     std::optional<bool> compressing;
 };

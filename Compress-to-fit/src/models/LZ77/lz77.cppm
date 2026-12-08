@@ -73,7 +73,7 @@ public:
 		max_size = std::min(max_size, data.size());
 		size_look_ahead = std::floor(max_size / (SEARCH_RATIO + 1));
 		max_size_look_ahead = size_look_ahead;
-		max_size_search = SEARCH_RATIO * max_size_look_ahead;//TODO: BUG: MAX_SIZE_SEARCH GOES OUTSIDE OF RANGE
+		max_size_search = SEARCH_RATIO * max_size_look_ahead;
 	}
 
 	Window(const std::span<Sym const>& data_, CompPreset const preset)
@@ -113,7 +113,7 @@ public:
 			max_size = 0;
 			break;
 		default:
-			report({.message_ID_or_progress = ErrorType::LOGIC_ERROR, .failing_option = format_sourceloc(), .compressing = {}});
+			report({.message_ID_or_progress = ErrorType::LOGIC_ERROR, .failure = format_sourceloc(), .compressing = {}});
 			break;
 		}
 		max_size = std::min(max_size, data.size());
@@ -273,20 +273,20 @@ namespace alg
 		/**
 		 * @brief Find the biggest pattern between the look ahead buffer and search buffer
 		 */
-		[[nodiscard]] constexpr auto find_pattern() const -> Token
+		[[nodiscard]] constexpr auto find_pattern() const noexcept -> Token
 		{
 			uint8_t best_length = 0;
 			uint16_t best_offset = 0;
 			auto candidate = poss_table[bucket_index(hash)];
 			auto num_of_iter = 0UZ;
 
-			// candidate exists -and- can we keep going down the chain -and- check if possible offset close enough to pos -and-  that candidate is not this position (offset == 0)
-			while (candidate > -1 and
-					num_of_iter <= MAX_CHAIN and
-					position - candidate <= data.get_max_size_search() and
-					candidate != position)
+			while (candidate > -1 and // candidate exists
+					num_of_iter <= MAX_CHAIN and // can we keep going down the chain
+					position - candidate <= data.get_max_size_search() and // check if possible offset close enough to pos
+					candidate != position) //that candidate is not this position (offset == 0)
 			{
-				auto temp_len = count_equal(data.get_data().subspan(position), data.get_data().subspan(candidate), std::numeric_limits<uint8_t>::max());
+				auto const temp_len = count_equal(data.get_data().subspan(position), data.get_data().subspan(candidate), std::numeric_limits<uint8_t>::max());
+				[[assume(temp_len <= 255)]];
 				if (temp_len > best_length)
 				{
 					best_length = temp_len;
@@ -313,14 +313,14 @@ namespace alg
 		}
 
 	private:
-		Window const & data;
+		Window const &data;
 		uint32_t hash = 0;
 		uint32_t position;
 		int32_t poss_table[MAX_HASH_SIZE];//int because we keep -1 as placeholder (we aren't outputting 2^32 offsets anyway)
 		int32_t prev_poss_table[MAX_WINDOW_SIZE];
 		size_t const MAX_CHAIN;
 
-		[[nodiscard]] constexpr static auto bucket_index(uint32_t const hash_) noexcept -> uint32_t
+		[[nodiscard]] static constexpr auto bucket_index(uint32_t const hash_) noexcept -> uint32_t
 		{
 			if constexpr (std::popcount(MAX_HASH_SIZE) == 1)
 			{
@@ -332,7 +332,7 @@ namespace alg
 			}
 		}
 
-		[[nodiscard]] constexpr static auto prev_bucket_index(uint32_t const hash_) noexcept -> uint32_t
+		[[nodiscard]] static constexpr auto prev_bucket_index(uint32_t const hash_) noexcept -> uint32_t
 		{
 			if constexpr (std::popcount(MAX_WINDOW_SIZE) == 1)
 			{
@@ -344,7 +344,7 @@ namespace alg
 			}
 		}
 
-		[[nodiscard]] constexpr static auto get_max_chain_from_preset(CompPreset const preset) -> size_t
+		[[nodiscard]] static constexpr auto get_max_chain_from_preset(CompPreset const preset) -> size_t
 		{
 			switch (preset)
 			{
@@ -358,7 +358,7 @@ namespace alg
 			case COMP_2:	return 3;
 			case COMP_1:	return 2;
 			case NO_COMP:	return 0;
-			default: report({.message_ID_or_progress = ErrorType::LOGIC_ERROR, .failing_option = format_sourceloc(), .compressing = {}});
+			default: report({.message_ID_or_progress = ErrorType::LOGIC_ERROR, .failure = format_sourceloc(), .compressing = {}});
 			}
 		}
 	};
@@ -386,14 +386,14 @@ public:
 	 * @param data the raw data
 	 * @return A pair of the values @code { compressed_length, uncompressed_length } @endcode
 	 */
-	static auto extract_header(std::span<std::byte const> const data)
+	static constexpr auto extract_header(std::span<std::byte const> const data)
 	{
 		constexpr size_t len1 = sizeof(decltype(compressed_length_));
 		constexpr size_t len2 = sizeof(decltype(uncompressed_length_));
 
 		if (data.size() < len1 + len2)
 		{
-			report({.message_ID_or_progress = ErrorType::LOGIC_ERROR, .failing_option = "LZ77 block size is too small" , .compressing = {}});
+			report({.message_ID_or_progress = ErrorType::LOGIC_ERROR, .failure = "LZ77 block size is too small" , .compressing = {}});
 		}
 
 		decltype(compressed_length_) compressed_length;
@@ -410,7 +410,7 @@ public:
 	 * @param data the Sym data
 	 * @return A pair of the values @code { compressed_length, uncompressed_length } @endcode
 	 */
-	static auto extract_header(std::span<Sym const> const data)
+	static constexpr auto extract_header(std::span<Sym const> const data)
 	{
 		return extract_header({reinterpret_cast<std::span<std::byte const>::pointer>(data.data()),
 								reinterpret_cast<std::span<std::byte const>::pointer>(data.data() + data.size())});
@@ -420,7 +420,7 @@ public:
 	 * @param data Bytes interpreted as the block
 	 * @return The size of the block, including the header
 	 */
-	static auto compressed_size(std::span<std::byte const> const data)
+	static constexpr auto compressed_size(std::span<std::byte const> const data)
 	{
 		return HEADER_SIZE + extract_header(data).first;
 	}
@@ -429,7 +429,7 @@ public:
 	 * @param data Bytes interpreted as the block
 	 * @return The size of the uncompressed block, including the header
 	 */
-	static auto uncompressed_size(std::span<std::byte const> const data)
+	constexpr static auto uncompressed_size(std::span<std::byte const> const data)
 	{
 		return HEADER_SIZE + extract_header(data).second;
 	}
@@ -441,7 +441,7 @@ public:
 
 		if (HEADER_SIZE + compressed_length_ > data.size())
 		{
-			report({.message_ID_or_progress = ErrorType::FILE_CORRUPTED, .failing_option = "An lz77 header is corrupted."});
+			report({.message_ID_or_progress = ErrorType::FILE_CORRUPTED, .failure = "An lz77 header is corrupted.", .compressing = {}});
 		}
 
 		buffer_.reserve(data.size());
@@ -457,14 +457,14 @@ public:
 	 * @brief Convert the block into a byte buffer
 	 */
 	template <ByteSink Sink = byte_sinks::VectorSink<>>
-	auto serialize(Sink& sink) const noexcept -> void
+	constexpr auto serialize(Sink& sink) const noexcept -> void
 	{
 		sink.append(as_bytes_le(compressed_length_));
 		sink.append(as_bytes_le(uncompressed_length_));
 		sink.append({ reinterpret_cast<std::byte const*>(buffer_.data()), buffer_.size() * sizeof(typename decltype(buffer_)::value_type) });
 	}
 
-	auto write_to(std::ofstream& output) const -> void
+	constexpr auto write_to(std::ofstream& output) const -> void
 	{
 		constexpr size_t len1 = sizeof(decltype(compressed_length_));
 		constexpr size_t len2 = sizeof(decltype(uncompressed_length_));
@@ -474,14 +474,14 @@ public:
 		output.write(reinterpret_cast<char const *>(buffer_.data()), buffer_.size() * sizeof(typename decltype(buffer_)::value_type));
 	}
 
-	auto push_back(LZ77_Token const token) -> void
+	constexpr auto push_back(LZ77_Token const token) -> void
 	{
 		compressed_length_ += sizeof(LZ77_Token);
 		uncompressed_length_ += token.length + sizeof(decltype(LZ77_Token::symbol));
 		buffer_.push_back(token);
 	}
 
-	auto clear() noexcept -> void
+	constexpr auto clear() noexcept -> void
 	{
 		buffer_.clear();
 		compressed_length_ = 0;
@@ -491,7 +491,7 @@ public:
 	constexpr auto reserve(size_t const size) { buffer_.reserve(size);}
 
 	[[nodiscard]] constexpr auto size() const noexcept { return buffer_.size(); }
-	[[nodiscard]] constexpr auto size_bytes() const noexcept -> size_t { return buffer_.size() * sizeof(LZ77_Token); }
+	[[nodiscard]] constexpr auto size_bytes() const noexcept { return buffer_.size() * sizeof(LZ77_Token); }
 	[[nodiscard]] constexpr auto compressed_length() const noexcept { return compressed_length_; }
 	[[nodiscard]] constexpr auto uncompressed_length() const noexcept { return uncompressed_length_; }
 	[[nodiscard]] constexpr auto const& operator[](size_t const index) const noexcept { return buffer_[index]; }
@@ -551,7 +551,7 @@ public:
 #endif
 			auto const token = this->pattern_matcher.value().find_pattern();
 
-			auto const num_of_rolls = token.length + 1;
+			auto const num_of_rolls = token.length + 1U;
 			this->pattern_matcher.value().roll_hash(num_of_rolls);//roll, updates the hash and position
 			this->window.value().slide(num_of_rolls);
 			i += num_of_rolls;

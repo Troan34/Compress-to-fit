@@ -38,7 +38,7 @@ export void process_file(parser::Options const& options, StatusSink& status_sink
             }
             default:
                 auto error_string = std::string{"Unreachable branch, "} + format_sourceloc();
-                report({.message_ID_or_progress=ErrorType::LOGIC_ERROR, .failing_option=error_string, .compressing={}});
+                report({.message_ID_or_progress=ErrorType::LOGIC_ERROR, .failure=error_string, .compressing={}});
                 break;
         }
     }
@@ -54,7 +54,7 @@ export void process_file(parser::Options const& options, StatusSink& status_sink
             }
             default:
                 auto error_string = std::string{"Unreachable branch, "} + format_sourceloc();
-                report({.message_ID_or_progress=ErrorType::LOGIC_ERROR, .failing_option=error_string, .compressing={}});
+                report({.message_ID_or_progress=ErrorType::LOGIC_ERROR, .failure=error_string, .compressing={}});
                 break;
         }
     }

@@ -21,9 +21,9 @@ public:
     void report(Status const &status) noexcept(false) override
     {
         if (std::holds_alternative<ErrorType>(status.message_ID_or_progress))
-            throw_error(std::get<ErrorType>(status.message_ID_or_progress), status.failing_option.value_or(""));
+            throw_error(std::get<ErrorType>(status.message_ID_or_progress), status.failure.value_or(""));
         else if (std::holds_alternative<WarningType>(status.message_ID_or_progress))
-            print_warn(std::get<WarningType>(status.message_ID_or_progress), status.failing_option.value_or(""));
+            print_warn(std::get<WarningType>(status.message_ID_or_progress), status.failure.value_or(""));
         else if (std::holds_alternative<ProgressType>(status.message_ID_or_progress))
             show_progress( std::get<ProgressType>(status.message_ID_or_progress), status.compressing.value());
     }

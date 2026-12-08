@@ -128,7 +128,7 @@ public:
         catch (const std::exception& e)
         {
             report({.message_ID_or_progress = ErrorType::DRIVE_ERROR,
-                .failing_option = "Error mapping to \'" + file_.get_in_file_options().path.string(),
+                .failure = "Error mapping to \'" + file_.get_in_file_options().path.string(),
                 .compressing = {}});
         }
 
@@ -186,12 +186,12 @@ private:
                 }
             );
             report({.message_ID_or_progress = ProgressType{static_cast<float>(n_completed_blocks) / static_cast<float>(n_blocks_)},
-                .failing_option = {},
+                .failure = {},
                 .compressing = !file_.get_in_file_options().header or options_.force_compression,});
         }
 
         report({.message_ID_or_progress=ProgressType{1.F},
-            .failing_option={},
+            .failure={},
             .compressing=!file_.get_in_file_options().header or options_.force_compression,});
     }
 };

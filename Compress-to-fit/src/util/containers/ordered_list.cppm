@@ -59,7 +59,6 @@ public:
     OrderedList(OrderedList const&) = delete;
     auto operator=(OrderedList const&) -> OrderedList& = delete;
 
-    //TODO: I could get around to actually implementing these
     OrderedList(OrderedList&&) noexcept = delete;
     auto operator=(OrderedList&&) noexcept -> OrderedList& = delete;
 

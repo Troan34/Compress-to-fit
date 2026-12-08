@@ -148,7 +148,7 @@ public:
 		if (portions == 1) return;
 
 		if ((portions < 1 or portions > N_FILES_LIMIT) or (fs::file_size(path) / portions) < SIZE_FILES_MIN)
-			report({.message_ID_or_progress=WarningType::PORTIONS_OUT_OF_RANGE, .failing_option=std::to_string(portions), .compressing={}});
+			report({.message_ID_or_progress=WarningType::PORTIONS_OUT_OF_RANGE, .failure=std::to_string(portions), .compressing={}});
 
 
 		std::ifstream source_file{ path, std::ios::binary };
@@ -485,7 +485,7 @@ private:
 			if (id != info.value().identifier and std::ranges::find(ignored_ids, info.value().identifier) == ignored_ids.end())
 			{
 				auto const warn = files_to_concat.back().first.filename().string() + " " + dir_entry.path().filename().string();
-				report({.message_ID_or_progress = WarningType::CONCAT_AMBIGUITY, .failing_option = warn, .compressing = {}});
+				report({.message_ID_or_progress = WarningType::CONCAT_AMBIGUITY, .failure = warn, .compressing = {}});
 				assert(false && "Adapt this code for a possible gui build");
 				std::println("Choose which of these files are part of the concatenation. Insert '1' or '2' for the respective file. If neither of these is, insert '0', we will find the next possible file.");
 				auto choice = 0;
