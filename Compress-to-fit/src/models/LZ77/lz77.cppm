@@ -370,16 +370,16 @@ namespace alg
 /**
  * @brief Represents a block of data encoded by LZ77.
  */
-export template <typename Alloc = std::allocator<LZ77_Token>>
-class LZ77Block
+export class LZ77Block
 {
 private:
 	uint32_t compressed_length_{};
 	uint32_t uncompressed_length_{};
-	std::vector<LZ77_Token, Alloc> buffer_;
+	std::pmr::vector<LZ77_Token> buffer_;
 
 public:
 	using value_type = LZ77_Token;
+
 	static constexpr auto HEADER_SIZE = sizeof(decltype(compressed_length_)) + sizeof(decltype(uncompressed_length_));
 	/**
 	 * @brief Grab the LZ77 header
@@ -434,8 +434,8 @@ public:
 		return HEADER_SIZE + extract_header(data).second;
 	}
 
-	constexpr explicit LZ77Block(std::span<std::byte const> const data, Alloc const& alloc = Alloc())
-		: buffer_(alloc)
+	constexpr explicit LZ77Block(std::span<std::byte const> const data, std::pmr::memory_resource* memory_resource = std::pmr::get_default_resource())
+		: buffer_(memory_resource)
 	{
 		std::tie(compressed_length_, uncompressed_length_) = extract_header(data);
 
@@ -445,13 +445,13 @@ public:
 		}
 
 		buffer_.reserve(data.size());
-		buffer_ = std::vector<LZ77_Token>{
+		buffer_ = std::pmr::vector<LZ77_Token>{
 			 reinterpret_cast<LZ77_Token const*>(data.data() + HEADER_SIZE),
 			 reinterpret_cast<LZ77_Token const*>(data.data() + HEADER_SIZE +  compressed_length_)
 		};
 	}
 
-	LZ77Block(Alloc const& alloc = Alloc()) : buffer_(alloc) {}
+	constexpr explicit LZ77Block(std::pmr::memory_resource* memory_resource = std::pmr::get_default_resource()) : buffer_(memory_resource) {}
 
 	/**
 	 * @brief Convert the block into a byte buffer
@@ -515,12 +515,11 @@ public:
 };
 
 
-export template<typename Alloc = std::allocator<LZ77Block<>::value_type>, typename DataAlloc = std::allocator<Sym>>
-class LZ77Model
+export class LZ77Model
 {
 public:
-	using block_type = LZ77Block<Alloc>;
-	using data_type = std::vector<Sym, DataAlloc>;
+	using block_type = LZ77Block;
+	using data_type = std::pmr::vector<Sym>;
 
 	LZ77Model(std::span<Sym const> const data, CompPreset const preset)
 		: raw_data_({reinterpret_cast<std::byte const *>(data.data()), data.size_bytes()}),
@@ -538,7 +537,7 @@ public:
 	 *
 	 * @note Will clear out_data block
 	 */
-	void compress(LZ77Block<Alloc>& out_data)
+	void compress(LZ77Block& out_data)
 	{
 		out_data.clear();
 		out_data.reserve(raw_data_.size() / sizeof(LZ77_Token));
@@ -566,7 +565,7 @@ public:
 	 *
 	 * @note Will clear out_data buffer
 	 */
-	void decompress(std::vector<Sym, DataAlloc>& out_data) const
+	void decompress(data_type& out_data) const
 	{
 		block_type in_data{raw_data_};
 		out_data.reserve(in_data.uncompressed_length());

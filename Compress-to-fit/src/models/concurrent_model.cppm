@@ -99,7 +99,7 @@ public:
 
                 file_.read(data_for_task, completed_size, true_partition_size);
 
-                auto out_buffer = std::make_unique<typename M::block_type>();
+                auto out_buffer = std::make_unique<typename M::block_type>(memory_resource.get());
                 out_buffer->reserve(true_partition_size);
 
                 M compressor{ std::span{ data_for_task }, static_cast<CompPreset const>(options_.preset) };
