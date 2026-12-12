@@ -416,6 +416,25 @@ public:
 								reinterpret_cast<std::span<std::byte const>::pointer>(data.data() + data.size())});
 	}
 
+	constexpr explicit LZ77Block(std::span<std::byte const> const data, std::pmr::memory_resource* memory_resource = std::pmr::get_default_resource())
+		: buffer_(memory_resource)
+	{
+		std::tie(compressed_length_, uncompressed_length_) = extract_header(data);
+
+		if (HEADER_SIZE + compressed_length_ > data.size())
+		{
+			report({.message_ID_or_progress = ErrorType::FILE_CORRUPTED, .failure = "An lz77 header is corrupted.", .compressing = {}});
+		}
+
+		buffer_.reserve(data.size());
+		buffer_ = std::pmr::vector<LZ77_Token>{
+			reinterpret_cast<LZ77_Token const*>(data.data() + HEADER_SIZE),
+			reinterpret_cast<LZ77_Token const*>(data.data() + HEADER_SIZE +  compressed_length_)
+	   };
+	}
+
+	constexpr explicit LZ77Block(std::pmr::memory_resource* memory_resource = std::pmr::get_default_resource()) : buffer_(memory_resource) {}
+
 	/**
 	 * @param data Bytes interpreted as the block
 	 * @return The size of the block, including the header
@@ -434,24 +453,6 @@ public:
 		return HEADER_SIZE + extract_header(data).second;
 	}
 
-	constexpr explicit LZ77Block(std::span<std::byte const> const data, std::pmr::memory_resource* memory_resource = std::pmr::get_default_resource())
-		: buffer_(memory_resource)
-	{
-		std::tie(compressed_length_, uncompressed_length_) = extract_header(data);
-
-		if (HEADER_SIZE + compressed_length_ > data.size())
-		{
-			report({.message_ID_or_progress = ErrorType::FILE_CORRUPTED, .failure = "An lz77 header is corrupted.", .compressing = {}});
-		}
-
-		buffer_.reserve(data.size());
-		buffer_ = std::pmr::vector<LZ77_Token>{
-			 reinterpret_cast<LZ77_Token const*>(data.data() + HEADER_SIZE),
-			 reinterpret_cast<LZ77_Token const*>(data.data() + HEADER_SIZE +  compressed_length_)
-		};
-	}
-
-	constexpr explicit LZ77Block(std::pmr::memory_resource* memory_resource = std::pmr::get_default_resource()) : buffer_(memory_resource) {}
 
 	/**
 	 * @brief Convert the block into a byte buffer
