@@ -12,14 +12,14 @@ import std;
 class MemoryChunks
 {
 public:
-    MemoryChunks() = default;
-    MemoryChunks(MemoryChunks const& other) = delete;
-    auto operator=(MemoryChunks const& other) -> MemoryChunks& = delete;
+    constexpr MemoryChunks() = default;
+    constexpr MemoryChunks(MemoryChunks const& other) = delete;
+    constexpr auto operator=(MemoryChunks const& other) -> MemoryChunks& = delete;
 
-    MemoryChunks(MemoryChunks&& other) noexcept = delete;
-    auto operator=(MemoryChunks&& other) noexcept -> MemoryChunks& = delete;
+    constexpr MemoryChunks(MemoryChunks&& other) noexcept = delete;
+    constexpr auto operator=(MemoryChunks&& other) noexcept -> MemoryChunks& = delete;
 
-    ~MemoryChunks()
+    constexpr ~MemoryChunks()
     {
         for (auto i = 0UZ; i < chunks.size(); ++i)
         {
@@ -30,19 +30,28 @@ public:
         }
     }
 
-    auto get_suitable(std::size_t const size, std::size_t const alignment) -> void*
+    constexpr auto get_suitable(std::size_t const size, std::size_t const alignment) -> void*
     {
         {
-            std::shared_lock lock{chunk_mutex};
+            std::unique_lock lock{chunk_mutex};
+            std::size_t least_big_chunk = 0;
+            bool flag = false;
             for (auto i = 0UZ; i < chunks.size(); ++i)
             {
                 if (is_unallocated[i] and
                     sizes_and_alignment[i].first >= size and
-                    sizes_and_alignment[i].second == alignment)
+                    sizes_and_alignment[i].second == alignment and
+                    sizes_and_alignment[i].first <= sizes_and_alignment[least_big_chunk].first)
                 {
-                    is_unallocated[i] = false;
-                    return chunks[i];
+                    least_big_chunk = i;
+                    flag = true;
                 }
+            }
+            if (flag)
+            {
+                assert(least_big_chunk < chunks.size());
+                is_unallocated[least_big_chunk] = false;
+                return chunks[least_big_chunk];
             }
         }
 
@@ -56,7 +65,7 @@ public:
         return new_chunk;
     }
 
-    auto release_chunk(void* ptr) -> void
+    constexpr auto release_chunk(void* ptr) -> void
     {
         std::unique_lock lock{chunk_mutex};
         for (auto i = 0UZ; i < chunks.size(); ++i)
@@ -83,17 +92,17 @@ private:
 export class FixedPool : public std::pmr::memory_resource
 {
 private:
-    auto do_allocate(std::size_t const size, std::size_t const alignment) -> void* override
+    constexpr auto do_allocate(std::size_t const size, std::size_t const alignment) -> void* override
     {
         return chunks.get_suitable(size, alignment);
     }
 
-    auto do_deallocate(void* ptr, std::size_t size, std::size_t alignment) -> void override
+    constexpr auto do_deallocate(void* ptr, std::size_t size, std::size_t alignment) -> void override
     {
         chunks.release_chunk(ptr);
     }
 
-    [[nodiscard]] auto do_is_equal(memory_resource const& other) const noexcept -> bool override
+    [[nodiscard]] constexpr auto do_is_equal(memory_resource const& other) const noexcept -> bool override
     {
         return this == std::addressof(other);
     }
