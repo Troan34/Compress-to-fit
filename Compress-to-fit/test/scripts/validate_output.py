@@ -38,7 +38,7 @@ for i in range(ITERATIONS):
             sys.exit(1)
 
         if not filecmp.cmp(original, restored, shallow=False):
-            print(f"\n[ERROR] Validation failed: files differ on iteration {i + 1}")
+            print(f"\n[ERROR] Validation failed: files differ on iteration {i + 1}, preset {preset}")
             print(f"Using RNG seed: {seed}")
 
             offending_dir = os.path.join(os.path.expanduser("~"), "offenders")

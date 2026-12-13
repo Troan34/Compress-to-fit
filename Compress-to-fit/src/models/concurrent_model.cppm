@@ -51,7 +51,8 @@ public:
         :   options_{options}, file_{file},
             progress_checker{ [this, &status_sink](std::stop_token st) -> auto {
                 check_results(st, std::ref(status_sink));
-            }}, out_data_{sink}, out_raw_{sink},
+            }},
+            out_data_{sink}, out_raw_{sink},
             thread_pool{options_.concurrency}
     {
         std::unique_lock lock{mutex_};
