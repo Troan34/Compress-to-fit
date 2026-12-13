@@ -32,7 +32,7 @@ export void process_file(parser::Options const& options, StatusSink& status_sink
         {
             case std::to_underlying(CompType::LZ77):
             {
-                ConcurrentModel<LZ77Model<>, decltype(sink)> comp{options, sink, status_sink, file};
+                ConcurrentModel<LZ77Model, decltype(sink)> comp{options, sink, status_sink, file};
                 comp.compress();
                 break;
             }
@@ -48,7 +48,7 @@ export void process_file(parser::Options const& options, StatusSink& status_sink
         {
             case CompType::LZ77:
             {
-                ConcurrentModel<LZ77Model<>, decltype(sink)> decomp{options, sink, status_sink, file};
+                ConcurrentModel<LZ77Model, decltype(sink)> decomp{options, sink, status_sink, file};
                 decomp.decompress();
                 break;
             }

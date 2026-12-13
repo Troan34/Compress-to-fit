@@ -57,6 +57,13 @@ auto serialize(std::vector<T> const& obj, S& sink)
 
 export template <typename T, ByteSink S>
     requires std::is_trivially_copyable_v<T>
+auto serialize(std::pmr::vector<T> const& obj, S& sink)
+{
+    sink.append(std::as_bytes(std::span{obj.data(), obj.size()}));
+}
+
+export template <typename T, ByteSink S>
+    requires std::is_trivially_copyable_v<T>
 auto serialize(T const& obj, S& sink)
 {
     sink.append(as_bytes_le(obj));

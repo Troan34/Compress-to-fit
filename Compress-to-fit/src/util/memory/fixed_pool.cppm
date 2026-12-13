@@ -4,7 +4,8 @@
 *
 *   Memory pool for repetitive and (mostly) fixed size allocations
 */
-
+module;
+#include <assert.h>
 export module util.buffer_pool;
 import std;
 
@@ -39,6 +40,7 @@ public:
                     sizes_and_alignment[i].first >= size and
                     sizes_and_alignment[i].second == alignment)
                 {
+                    is_unallocated[i] = false;
                     return chunks[i];
                 }
             }
@@ -46,21 +48,22 @@ public:
 
         void* new_chunk = ::operator new (size, std::align_val_t{ alignment });
         {
-            std::unique_lock lock {chunk_mutex};
+            std::unique_lock lock{chunk_mutex};
             chunks.push_back(new_chunk);
             sizes_and_alignment.emplace_back(size, alignment);
-            is_unallocated.emplace_back(false);
+            is_unallocated.push_back(false);
         }
         return new_chunk;
     }
 
     auto release_chunk(void* ptr) -> void
     {
-        std::unique_lock lock{chunk_mutex};//Just own the thing, it won't last much
+        std::unique_lock lock{chunk_mutex};
         for (auto i = 0UZ; i < chunks.size(); ++i)
         {
-            if (chunks[i] == ptr and is_unallocated[i])//we put an allocated check because I can be stupid and delete the same ptr
+            if (chunks[i] == ptr)
             {
+                assert(!is_unallocated[i]);
                 is_unallocated[i] = true;
                 break;
             }
