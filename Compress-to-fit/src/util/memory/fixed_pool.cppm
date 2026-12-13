@@ -33,9 +33,11 @@ public:
     constexpr auto get_suitable(std::size_t const size, std::size_t const alignment) -> void*
     {
         {
-            std::unique_lock lock{chunk_mutex};
             std::size_t least_big_chunk = 0;
             bool flag = false;
+
+            try_again:
+            std::shared_lock shared_lock{chunk_mutex};
             for (auto i = 0UZ; i < chunks.size(); ++i)
             {
                 if (is_unallocated[i] and
@@ -50,6 +52,14 @@ public:
             if (flag)
             {
                 assert(least_big_chunk < chunks.size());
+
+                shared_lock.unlock();
+                std::unique_lock lock{chunk_mutex};
+                if (!is_unallocated[least_big_chunk])
+                {
+                    lock.unlock();
+                    goto try_again;
+                }
                 is_unallocated[least_big_chunk] = false;
                 return chunks[least_big_chunk];
             }

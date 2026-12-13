@@ -34,6 +34,8 @@ for i in range(ITERATIONS):
 
             comp_times[preset].append((t_comp_end - t_comp_start) / 1000)
             decomp_times.append((t_dec_end - t_dec_start) / 1000)
+            os.remove(compressed)
+            os.remove(restored)
 
         except subprocess.CalledProcessError as e:
             #ctf return anything different from 0, print its stdout/stderr so CI shows the error
@@ -41,6 +43,7 @@ for i in range(ITERATIONS):
             if e.stdout: print(f"--- Subprocess stdout ---\n{e.stdout}")
             if e.stderr: print(f"--- Subprocess stderr ---\n{e.stderr}")
             sys.exit(1)
+
 
     preset += 1
     preset %= MAX_PRESET + 1
