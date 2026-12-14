@@ -280,7 +280,7 @@ namespace alg
 			auto candidate = poss_table[bucket_index(hash)];
 			auto num_of_iter = 0UZ;
 
-			while (candidate > -1 and // candidate exists
+			while (candidate != -1 and // candidate exists
 					num_of_iter <= MAX_CHAIN and // can we keep going down the chain
 					position - candidate <= data.get_max_size_search() and // check if possible offset close enough to pos
 					candidate != position) //that candidate is not this position (offset == 0)

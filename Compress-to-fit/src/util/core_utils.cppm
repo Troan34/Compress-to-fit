@@ -233,9 +233,22 @@ export constexpr auto operator""_B(unsigned long long const value) -> std::byte 
 export template <typename T>
 [[nodiscard]] constexpr auto count_equal(std::span<const T> const str1, std::span<const T> const str2, size_t const max_match) noexcept
 {
-	auto const len = std::min({ str1.size(), str2.size(), max_match });
-	auto const result = std::mismatch(str1.begin(), str1.begin() + len, str2.begin());
-	return std::distance(str1.begin(), result.first);
+	auto const lim = std::min({ str1.size(), str2.size(), max_match });
+
+	if constexpr (std::is_trivially_copyable_v<T> and std::endian::native == std::endian::little)//Defined behavior
+	{
+		//TODO: optimize with xor and tzcnt, consider sizeof(T)
+		auto const *str1ptr = reinterpret_cast<std::byte const*>(str1.data());
+		auto const *str2ptr = reinterpret_cast<std::byte const*>(str2.data());
+		auto const nbytes = lim * sizeof(T);
+
+
+	}
+	else
+	{
+		auto const result = std::mismatch(str1.begin(), str1.begin() + lim, str2.begin());
+		return std::distance(str1.begin(), result.first);
+	}
 }
 
 /**
