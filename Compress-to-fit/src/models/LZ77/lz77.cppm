@@ -15,7 +15,7 @@ export module models.lz77;
 #include "../../../for_intellisense/everything.hpp"
 #endif
 
-export import util;
+import util;
 import std.compat;
 import parser;
 import containers;
@@ -522,14 +522,14 @@ public:
 	using block_type = LZ77Block;
 	using data_type = std::pmr::vector<Sym>;
 
-	LZ77Model(std::span<Sym const> const data, CompPreset const preset)
+	explicit LZ77Model(std::span<Sym const> const data, CompPreset const preset, std::pmr::memory_resource* mr = std::pmr::get_default_resource())
 		: raw_data_({reinterpret_cast<std::byte const *>(data.data()), data.size_bytes()}),
 		  window(Window{data, preset}),
 		  pattern_matcher(alg::Rabin{window.value(), 0, preset})
 	{
 	}
 
-	explicit LZ77Model(std::span<Sym const> const data)//Can be simplified as CompPreset::NO_COMP exists
+	explicit LZ77Model(std::span<Sym const> const data, std::pmr::memory_resource* mr = std::pmr::get_default_resource())//Can be simplified as CompPreset::NO_COMP exists
 		: raw_data_({reinterpret_cast<std::byte const *>(data.data()), data.size_bytes()}) {}
 
 	/**

@@ -7,11 +7,13 @@
 module;
 #include "mio/mmap.hpp"
 #include "../common/sink.hpp"
+#include "../common/comp_options.hpp"
 export module models;
 import models.concurrent_model;
 import models.lz77;
 
 import util.serializable;
+import util.core_utils;
 import containers.file;
 import parser;
 import std;

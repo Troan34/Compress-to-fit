@@ -32,6 +32,8 @@ concept Model = requires(T& t, std::span<std::byte const> const data, typename T
                 {
                     t.compress(out_blocks);
                     t.decompress(out_raw);
+                    requires std::constructible_from<T, std::span<Sym const>, CompPreset, std::pmr::memory_resource*> &&
+                             std::constructible_from<T, std::span<Sym const>, std::pmr::memory_resource*>;
                     requires Serializable<std::remove_cvref_t<typename T::data_type>>;
                     requires Block<typename T::block_type>;
                 };
