@@ -27,6 +27,7 @@ target_sources(
         "src/util/containers/thread_pool.cppm"
         "src/models/models.cppm"
         "src/models/LZ77/lz77.cppm"
+        "src/models/deflate/deflate.cppm"
         "src/util/text_style.cppm"
         "src/util/fixed_string.cppm"
         "src/models/concurrent_model.cppm"
