@@ -59,6 +59,25 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(mio)
 
+set(HWY_ENABLE_TESTS    OFF CACHE BOOL "" FORCE)
+set(HWY_ENABLE_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(HWY_ENABLE_CONTRIB  OFF CACHE BOOL "" FORCE)
+set(HWY_ENABLE_INSTALL  OFF CACHE BOOL "" FORCE)
+
+FetchContent_Declare(
+        highway
+        GIT_REPOSITORY https://github.com/google/highway.git
+        GIT_TAG 1.4.0
+        SYSTEM
+)
+FetchContent_MakeAvailable(highway)
+
+if(TARGET hwy)
+    target_compile_options(hwy PRIVATE
+            $<$<CXX_COMPILER_ID:Clang,GNU>:-w>
+            $<$<CXX_COMPILER_ID:MSVC>:/w>)
+endif()
+
 # Include sub-projects.
 add_subdirectory ("Compress-to-fit")
 
@@ -76,5 +95,4 @@ if(DOXYGEN_FOUND)
     set(DOXYGEN_RECURSIVE YES)
     set(DOXYGEN_FILE_PATTERNS "*.cpp;*.ixx;*.cppm;*.h;*.hpp")
     set(DOXYGEN_EXTENSION_MAPPING "ixx=C++ cppm=C++")
-
 endif()

@@ -237,12 +237,31 @@ export template <typename T>
 
 	if constexpr (std::is_trivially_copyable_v<T> and std::endian::native == std::endian::little)//Defined behavior
 	{
-		//TODO: optimize with xor and tzcnt, consider sizeof(T)
 		auto const *str1ptr = reinterpret_cast<std::byte const*>(str1.data());
 		auto const *str2ptr = reinterpret_cast<std::byte const*>(str2.data());
 		auto const nbytes = lim * sizeof(T);
 
-
+		auto i = 0UZ;
+		for (; i + sizeof(size_t) <= lim; i += sizeof(size_t))
+		{
+			size_t x;
+			size_t y;
+			std::memcpy(&x, str1ptr + i, sizeof(size_t));
+			std::memcpy(&y, str2ptr + i, sizeof(size_t));
+			size_t const diff = x ^ y;
+			if (diff != 0)
+			{
+				return (i + (std::countr_zero(diff) / sizeof(size_t))) / sizeof(T);
+			}
+		}
+		for (; i < nbytes; ++i)
+		{
+			if (str1ptr[i] != str2ptr[i])
+			{
+				return i / sizeof(T);
+			}
+		}
+		return lim;
 	}
 	else
 	{
@@ -252,7 +271,7 @@ export template <typename T>
 }
 
 /**
- * @brief Format a `source_location` as a human readable string
+ * @brief Format a `source_location` as a human-readable string
  * @param loc The source_location, better left as default
  * @return Human-readable string
  * @details The resulting string is structured in the following way: \n

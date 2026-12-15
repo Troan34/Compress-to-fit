@@ -52,6 +52,7 @@ target_sources(
 FetchContent_GetProperties(mio SOURCE_DIR mio_SOURCE_DIR)
 target_include_directories(project_logic SYSTEM PUBLIC "${mio_SOURCE_DIR}/include")
 target_compile_definitions(project_logic PUBLIC NOMINMAX WIN32_LEAN_AND_MEAN)
+target_link_libraries(project_logic PRIVATE hwy)
 
 
 
