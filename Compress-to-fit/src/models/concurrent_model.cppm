@@ -19,7 +19,7 @@ using namespace std::chrono_literals;
 export template <typename T>
 concept Block = requires(std::span<std::byte const> const data)
                 {
-                    Serializable<std::remove_cvref_t<T>>;
+                    requires Serializable<std::remove_cvref_t<T>>;
                     { T::compressed_size(data) } -> std::same_as<size_t>;
                     { T::uncompressed_size(data) } -> std::same_as<size_t>;
                 };
@@ -56,7 +56,7 @@ public:
             thread_pool{options_.concurrency}
     {
         std::unique_lock lock{mutex_};
-        n_blocks_ = file_.size_in_file() / std::min(file_.size_in_file() / options_.concurrency, MAX_BLOCK_SIZE);
+        n_blocks_ = file_.size_in_file() / std::clamp(file_.size_in_file() / options_.concurrency, 1UZ, MAX_BLOCK_SIZE);
         if (file_.size_in_file() % MAX_BLOCK_SIZE > 0)
             ++n_blocks_;
 
@@ -76,17 +76,16 @@ public:
      */
     auto compress() noexcept(false) -> void
     {
-        auto const file_size_ = fs::file_size(file_.get_in_file_options().path);
-        auto const partition_size = std::min(file_size_ / options_.concurrency, MAX_BLOCK_SIZE);
+        auto const partition_size = file_.size_in_file() / n_blocks_;
         auto true_partition_size = 0UZ;
-        for (size_t completed_size = 0, seq_num{}; completed_size < file_size_; completed_size += true_partition_size, seq_num++)
+        for (size_t completed_size = 0, seq_num{}; completed_size < file_.size_in_file(); completed_size += true_partition_size, seq_num++)
         {
             //get the true partition size, i.e. the partition can be cut off at the eof
-            true_partition_size = [completed_size, partition_size, file_size_]-> auto
+            true_partition_size = [completed_size, partition_size, file_size = file_.size_in_file()]-> auto
             {
-                if (completed_size + partition_size > file_size_)
+                if (completed_size + partition_size > file_size)
                 {
-                    return file_size_ - completed_size;
+                    return file_size - completed_size;
                 }
                 return partition_size;
             }();

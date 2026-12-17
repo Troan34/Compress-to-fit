@@ -365,7 +365,8 @@ public:
 	[[nodiscard]] auto get_ref_out_stream() noexcept -> std::ofstream& { return out_file; }
 	[[nodiscard]] auto size_in_file() const noexcept { return fs::file_size(in_file_options.path); }
 	[[nodiscard]] auto size_out_file() const noexcept { return fs::file_size(options_.filename_out); }
-
+	[[nodiscard]] auto payload_size() const noexcept { return size_in_file() - FILE_HEADER_SIZE; }
+	[[nodiscard]] auto empty_payload() const noexcept { return payload_size() == 0; }
 private:
 	FileOptions in_file_options;
 	parser::Options options_;
