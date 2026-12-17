@@ -36,7 +36,7 @@ concept Model = requires(T& t, std::span<std::byte const> const data, typename T
                     requires Block<typename T::block_type>;
                 };
 
-constexpr size_t MAX_BLOCK_SIZE = 4_MiB;
+constexpr size_t MAX_BLOCK_SIZE = 2_MiB;
 
 /**
  * @brief Execute actions concurrently
