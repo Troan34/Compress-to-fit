@@ -22,7 +22,7 @@ struct NonCompBlock //§ 3.2.4
     uint16_t NLEN;
 };
 
-struct CompBlock //§ 3.2.7
+struct DynCompBlock //§ 3.2.7
 {
     uint8_t HLIT : 5;
     uint8_t HDIST : 5;
@@ -65,7 +65,7 @@ private:
     uint8_t n{};
 
 
-    auto refill()
+    auto refill() -> void
     {
         while (n < 64 and pos < input.size())
         {
@@ -74,7 +74,7 @@ private:
         }
     }
 
-    auto discard(uint8_t const len) -> size_t
+    auto discard(uint8_t const len) -> void
     {
         buf >>= len;
         n -= len;
@@ -94,7 +94,7 @@ private:
     */
     uint8_t BTYPE : 2;
 
-    std::variant<NonCompBlock, CompBlock, FixedCompBlock> block;
+    std::variant<NonCompBlock, DynCompBlock, FixedCompBlock> block;
 };
 
 export class DeflateBlock
