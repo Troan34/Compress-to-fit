@@ -13,27 +13,9 @@ import std.compat;
 import parser;
 import containers;
 
-
-struct NonCompBlock //§ 3.2.4
-{
-    /* LEN is the number of data bytes in the block */
-    uint16_t LEN;
-    /* NLEN is the one's complement of LEN */
-    uint16_t NLEN;
-};
-
-struct DynCompBlock //§ 3.2.7
-{
-    uint8_t HLIT : 5;
-    uint8_t HDIST : 5;
-    uint8_t HCLEN : 4;
-};
-
-struct FixedCompBlock //§ 3.2.6
-{
-};
-
-
+/**
+ * @brief Utility bit reader
+ */
 class BitReader
 {
 public:
@@ -81,6 +63,28 @@ private:
     }
 };
 
+struct NonCompBlock //§ 3.2.4
+{
+    /* LEN is the number of data bytes in the block */
+    uint16_t LEN;
+    /* NLEN is the one's complement of LEN */
+    uint16_t NLEN;
+};
+
+struct DynCompBlock //§ 3.2.7
+{
+    uint16_t HLIT : 5;
+    uint16_t HDIST : 5;
+    uint16_t HCLEN : 4;
+};
+
+struct FixedCompBlock //§ 3.2.6
+{
+};
+
+
+
+
 class Header //§ 3.2.3
 {
 private:
@@ -99,10 +103,26 @@ private:
 
 export class DeflateBlock
 {
+    constexpr explicit DeflateBlock(std::span<std::byte const> const data, std::pmr::memory_resource* memory_resource = std::pmr::get_default_resource())
+        : buffer_(memory_resource)
+    {
+        /*TODO*/
+
+    }
+
+    constexpr explicit DeflateBlock(std::pmr::memory_resource* memory_resource = std::pmr::get_default_resource())
+        : buffer_(memory_resource)
+    {
+
+    }
 private:
+    Header header{};
     std::pmr::vector<std::byte> buffer_;
 };
 
+/**
+ * @note How the FUCK do I keep 32Ki of previous processed input stream without going single thread???
+ */
 export class DeflateModel
 {
 public:
@@ -112,17 +132,16 @@ public:
     explicit DeflateModel(std::span<Sym const> const data, CompPreset const preset, std::pmr::memory_resource* mr = std::pmr::get_default_resource())
         : memory_resource{mr},
           data{reinterpret_cast<std::byte const *>(data.data()), data.size_bytes()},
-          compressor{data, (preset == CompPreset::COMP_MAX) ? CompPreset::COMP_8 : preset} //COMP_MAX would produce distances up to 64Ki
+          lz77model{data, (preset == CompPreset::COMP_MAX) ? CompPreset::COMP_8 : preset} //COMP_MAX would produce distances up to 64Ki
     {
-
     }
 
     explicit DeflateModel(std::span<Sym const> const data, std::pmr::memory_resource* mr = std::pmr::get_default_resource())
         : memory_resource{mr},
           data{reinterpret_cast<std::byte const *>(data.data()), data.size_bytes()},
-          compressor{ data }
+          lz77model{ data },
+          reader{ this->data }
     {
-
     }
 
     auto compress(block_type& out_data) -> void
@@ -137,5 +156,6 @@ public:
 private:
     std::pmr::memory_resource* memory_resource;
     std::span<std::byte const> const data;
-    LZ77Model compressor;
+    LZ77Model lz77model;
+    std::optional<BitReader> reader;
 };
