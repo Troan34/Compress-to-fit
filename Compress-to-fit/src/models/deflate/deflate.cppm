@@ -47,19 +47,28 @@ public:
      */
     auto discard_bytes(size_t n = 1) -> void
     {
-        auto discarded_bits = set_buf_bits & 0b111;
-        while (n > 0)
+        if (n >= sizeof(buf)) //n spans at least one whole buffer
         {
-            discarded_bits += 8;
-            n--;
+            buf = 0;
+            set_buf_bits = 0;
+            pos += n;
+            refill();
         }
-        //TODO: n > 4 or > input.size() - pos
-        discard(discarded_bits);
+        else //n requires a partial buffer deletion
+        {
+            auto discarded_bits = set_buf_bits & 0b111;
+            while (n > 0)
+            {
+                discarded_bits += 8;
+                n--;
+            }
+            discard(discarded_bits);
+        }
     }
 private:
     std::span<std::byte const> input;
     size_t pos{};
-    uint64_t buf{};
+    size_t buf{};
     uint8_t set_buf_bits{};
 
 
@@ -67,13 +76,14 @@ private:
     {
         while (set_buf_bits <= 56 and pos < input.size())
         {
-            buf |= static_cast<uint64_t>(input[pos++]) << set_buf_bits; //OR the input in the buf
+            buf |= static_cast<size_t>(input[pos++]) << set_buf_bits; //OR the input in the buf
             set_buf_bits += 8;
         }
     }
 
     /**
      * @brief Discard bits
+     * @pre len < 64
      * @post refilled buffer
      */
     auto discard(uint8_t const len) -> void
