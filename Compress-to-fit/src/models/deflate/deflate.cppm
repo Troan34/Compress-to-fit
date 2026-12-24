@@ -7,6 +7,7 @@
 */
 module;
 #include "../../common/sink.hpp"
+#include <cassert>
 export module models.deflate;
 import models.lz77;
 import util;
@@ -38,29 +39,48 @@ public:
     {
         auto const val = peek(len);
         discard(len);
-        refill();
         return val;
+    }
+
+    /**
+     * @brief Discard number of bytes, including byte currently being read
+     */
+    auto discard_bytes(size_t n = 1) -> void
+    {
+        auto discarded_bits = set_buf_bits & 0b111;
+        while (n > 0)
+        {
+            discarded_bits += 8;
+            n--;
+        }
+        //TODO: n > 4 or > input.size() - pos
+        discard(discarded_bits);
     }
 private:
     std::span<std::byte const> input;
     size_t pos{};
     uint64_t buf{};
-    uint8_t n{};
+    uint8_t set_buf_bits{};
 
 
     auto refill() -> void
     {
-        while (n < 64 and pos < input.size())
+        while (set_buf_bits <= 56 and pos < input.size())
         {
-            buf |= static_cast<uint64_t>(input[pos++]) << 8; //OR the input in the buf
-            n += 8;
+            buf |= static_cast<uint64_t>(input[pos++]) << set_buf_bits; //OR the input in the buf
+            set_buf_bits += 8;
         }
     }
 
+    /**
+     * @brief Discard bits
+     * @post refilled buffer
+     */
     auto discard(uint8_t const len) -> void
     {
         buf >>= len;
-        n -= len;
+        set_buf_bits -= len;
+        refill();
     }
 };
 
