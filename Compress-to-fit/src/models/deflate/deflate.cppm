@@ -5,7 +5,8 @@
 *   Implement the Deflate algorithm as defined in RFC 1951
 *   See https://www.rfc-editor.org/info/rfc1951
 */
-
+module;
+#include "../../common/sink.hpp"
 export module models.deflate;
 import models.lz77;
 import util;
@@ -63,7 +64,7 @@ private:
     }
 };
 
-struct NonCompBlock //§ 3.2.4
+struct NoCompBlock //§ 3.2.4
 {
     /* LEN is the number of data bytes in the block */
     uint16_t LEN;
@@ -85,9 +86,8 @@ struct FixedCompBlock //§ 3.2.6
 
 
 
-class Header //§ 3.2.3
+struct Header //§ 3.2.3
 {
-private:
     /* BFINAL is set if and only if this is the last block of the data set */
     uint8_t BFINAL : 1;
     /*
@@ -98,22 +98,42 @@ private:
     */
     uint8_t BTYPE : 2;
 
-    std::variant<NonCompBlock, DynCompBlock, FixedCompBlock> block;
+    std::variant<NoCompBlock, DynCompBlock, FixedCompBlock> block;
 };
 
 export class DeflateBlock
 {
-    constexpr explicit DeflateBlock(std::span<std::byte const> const data, std::pmr::memory_resource* memory_resource = std::pmr::get_default_resource())
-        : buffer_(memory_resource)
-    {
-        /*TODO*/
-
-    }
-
     constexpr explicit DeflateBlock(std::pmr::memory_resource* memory_resource = std::pmr::get_default_resource())
         : buffer_(memory_resource)
     {
+    }
 
+    /**
+     * @pre Must be called before BitReader is advanced
+     */
+    void parse(BitReader& reader)
+    {
+        header.BFINAL = reader.get(1);
+        header.BTYPE = reader.get(2);
+        switch (header.BTYPE)
+        {
+            case 0b00:
+                header.block.emplace<NoCompBlock>();
+                break;
+            case 0b01:
+                header.block.emplace<FixedCompBlock>();
+                break;
+            case 0b10:
+                header.block.emplace<DynCompBlock>();
+                break;
+            case 0b11:
+                report({.message_ID_or_progress = ErrorType::FILE_CORRUPTED,
+                        .failure = "DEFLATE BTYPE == 11",
+                        .compressing = {}});
+                break;
+            default:
+                std::unreachable();
+        }
     }
 private:
     Header header{};
