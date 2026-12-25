@@ -10,7 +10,7 @@ implemented with the QtQuick/QML libraries.\
 
 ### Algorithms
  - LZ77
- - *More to come*
+ - Deflate
 
 ## License
 Compress-to-fit is distributed under the terms of the [GPL version 3.0](LICENSE) or any later version.
