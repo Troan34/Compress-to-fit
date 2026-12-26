@@ -43,9 +43,10 @@ public:
     }
 
     /**
-     * @brief Discard number of bytes, including byte currently being read
+     * @brief Discard number of bytes, always discards current byte
+     * @param n number of bytes, other than the current, do discard
      */
-    auto discard_bytes(size_t n = 1) -> void
+    auto discard_bytes(size_t n = 0) -> void
     {
         if (n >= sizeof(buf)) //n spans at least one whole buffer
         {
@@ -56,7 +57,7 @@ public:
         }
         else //n requires a partial buffer deletion
         {
-            auto discarded_bits = set_buf_bits & 0b111;
+            auto discarded_bits = set_buf_bits & 0b111; // clean this byte
             while (n > 0)
             {
                 discarded_bits += 8;
@@ -114,8 +115,6 @@ struct FixedCompBlock //§ 3.2.6
 };
 
 
-
-
 struct Header //§ 3.2.3
 {
     /* BFINAL is set if and only if this is the last block of the data set */
@@ -133,22 +132,40 @@ struct Header //§ 3.2.3
 
 export class DeflateBlock
 {
+    constexpr explicit DeflateBlock(std::span<std::byte const> const data, std::pmr::memory_resource* memory_resource = std::pmr::get_default_resource())
+        : buffer_{memory_resource},
+          reader{data}
+    {
+        parse();
+    }
     constexpr explicit DeflateBlock(std::pmr::memory_resource* memory_resource = std::pmr::get_default_resource())
         : buffer_(memory_resource)
     {
     }
 
+private:
+    Header header{};
+    std::pmr::vector<std::byte> buffer_;
+    std::optional<BitReader> reader;
+
     /**
      * @pre Must be called before BitReader is advanced
      */
-    void parse(BitReader& reader)
+    void parse()
     {
-        header.BFINAL = reader.get(1);
-        header.BTYPE = reader.get(2);
+        header.BFINAL = reader.value().get(1);
+        header.BTYPE = reader.value().get(2);
         switch (header.BTYPE)
         {
             case 0b00:
-                header.block.emplace<NoCompBlock>();
+                header.block.emplace<NoCompBlock>(.LEN = reader.value().get(16), .NLEN = reader.value().get(16));
+                auto const [LEN, NLEN] = std::get<NoCompBlock>(header.block);
+                if (LEN != ~NLEN)
+                {
+                    report({.message_ID_or_progress = ErrorType::FILE_CORRUPTED,
+                            .failure = "DEFLATE LEN is not NLEN one's complement; LEN = " + std::to_string(LEN) + " NLEN = " + std::to_string(NLEN),
+                            .compressing = {}});
+                }
                 break;
             case 0b01:
                 header.block.emplace<FixedCompBlock>();
@@ -165,13 +182,10 @@ export class DeflateBlock
                 std::unreachable();
         }
     }
-private:
-    Header header{};
-    std::pmr::vector<std::byte> buffer_;
 };
 
 /**
- * @note How the FUCK do I keep 32Ki of previous processed input stream without going single thread???
+ * @note How the FUCK do I keep 32KiB of previous processed input stream without going single thread???
  */
 export class DeflateModel
 {
@@ -189,8 +203,7 @@ public:
     explicit DeflateModel(std::span<Sym const> const data, std::pmr::memory_resource* mr = std::pmr::get_default_resource())
         : memory_resource{mr},
           data{reinterpret_cast<std::byte const *>(data.data()), data.size_bytes()},
-          lz77model{ data },
-          reader{ this->data }
+          lz77model{ data }
     {
     }
 
@@ -207,5 +220,4 @@ private:
     std::pmr::memory_resource* memory_resource;
     std::span<std::byte const> const data;
     LZ77Model lz77model;
-    std::optional<BitReader> reader;
 };
