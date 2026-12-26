@@ -95,6 +95,42 @@ private:
     }
 };
 
+struct Code
+{
+    uint16_t base;
+    uint8_t extra;
+};
+constexpr auto make_len_table()
+{
+    std::array<Code, 29> table{};
+    auto base = 3UZ;
+    for (auto i = 0UZ; i < table.size() - 1; i++)
+    {
+        auto const extra = i < 8 ? 0 : (i - 4) / 4;
+        table[i] = { .base=static_cast<std::uint16_t>(base), .extra=static_cast<std::uint8_t>(extra) };
+        base += 1UZ << extra;
+    }
+    table[28] = { .base=258, .extra=0 };
+    return table;
+}
+
+constexpr auto make_dist_table()
+{
+    std::array<Code, 30> table{};
+    auto base = 1UZ;
+    for (auto i = 0UZ; i < table.size(); i++)
+    {
+        auto const extra = i < 4 ? 0 : (i - 2) / 2;
+        table[i] = { .base=static_cast<std::uint16_t>(base), .extra=static_cast<std::uint8_t>(extra) };
+        base += 1UZ << extra;
+    }
+    return table;
+}
+
+inline constexpr auto len_table = make_len_table();
+inline constexpr auto dist_table = make_dist_table();
+
+
 struct NoCompBlock //§ 3.2.4
 {
     /* LEN is the number of data bytes in the block */
@@ -182,6 +218,14 @@ private:
                 std::unreachable();
         }
     }
+
+    /**
+     * @param code > 256
+     */
+    constexpr auto get_length_from_code(size_t const code)
+    {
+    }
+
 };
 
 /**
