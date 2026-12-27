@@ -168,6 +168,7 @@ struct Header //§ 3.2.3
 
 export class DeflateBlock
 {
+public:
     constexpr explicit DeflateBlock(std::span<std::byte const> const data, std::pmr::memory_resource* memory_resource = std::pmr::get_default_resource())
         : buffer_{memory_resource},
           reader{data}
@@ -194,12 +195,14 @@ private:
         switch (header.BTYPE)
         {
             case 0b00:
-                header.block.emplace<NoCompBlock>(.LEN = reader.value().get(16), .NLEN = reader.value().get(16));
-                auto const [LEN, NLEN] = std::get<NoCompBlock>(header.block);
-                if (LEN != ~NLEN)
+                reader.value().discard_bytes();//§ 3.2.4, first sentence
+                uint16_t const len = reader.value().get(16);
+                uint16_t const nlen = reader.value().get(16);
+                header.block.emplace<NoCompBlock>(len, nlen);
+                if (len != ~nlen)
                 {
                     report({.message_ID_or_progress = ErrorType::FILE_CORRUPTED,
-                            .failure = "DEFLATE LEN is not NLEN one's complement; LEN = " + std::to_string(LEN) + " NLEN = " + std::to_string(NLEN),
+                            .failure = "DEFLATE LEN is not NLEN one's complement; LEN = " + std::to_string(len) + " NLEN = " + std::to_string(nlen),
                             .compressing = {}});
                 }
                 break;
@@ -219,12 +222,6 @@ private:
         }
     }
 
-    /**
-     * @param code > 256
-     */
-    constexpr auto get_length_from_code(size_t const code)
-    {
-    }
 
 };
 
