@@ -8,6 +8,7 @@
 module;
 #include "../../common/sink.hpp"
 #include <cassert>
+#include <utility>
 export module models.deflate;
 import models.lz77;
 import util;
@@ -166,39 +167,49 @@ struct Header //§ 3.2.3
     std::variant<NoCompBlock, DynCompBlock, FixedCompBlock> block;
 };
 
+enum BTYPE : uint8_t
+{
+    NOCOMP = 0b00,
+    FIXEDCOMP = 0b01,
+    DYNCOMP = 0b10,
+    ERROR = 0b11,
+};
+
 export class DeflateBlock
 {
 public:
     constexpr explicit DeflateBlock(std::span<std::byte const> const data, std::pmr::memory_resource* memory_resource = std::pmr::get_default_resource())
         : buffer_{memory_resource},
-          reader{data}
+          reader_{data}
     {
         parse();
     }
     constexpr explicit DeflateBlock(std::pmr::memory_resource* memory_resource = std::pmr::get_default_resource())
-        : buffer_(memory_resource)
+        : buffer_{memory_resource}
     {
     }
 
+    [[nodiscard]] constexpr auto header() const { return header_; }
 private:
-    Header header{};
+    Header header_{};
     std::pmr::vector<std::byte> buffer_;
-    std::optional<BitReader> reader;
+    std::optional<BitReader> reader_;
 
     /**
      * @pre Must be called before BitReader is advanced
      */
     void parse()
     {
-        header.BFINAL = reader.value().get(1);
-        header.BTYPE = reader.value().get(2);
-        switch (header.BTYPE)
+        header_.BFINAL = reader_.value().get(1);
+        header_.BTYPE = reader_.value().get(2);
+        switch (header_.BTYPE)
         {
-            case 0b00:
-                reader.value().discard_bytes();//§ 3.2.4, first sentence
-                uint16_t const len = reader.value().get(16);
-                uint16_t const nlen = reader.value().get(16);
-                header.block.emplace<NoCompBlock>(len, nlen);
+            case BTYPE::NOCOMP:
+            {
+                reader_.value().discard_bytes();//§ 3.2.4, first sentence
+                uint16_t const len = reader_.value().get(16);
+                uint16_t const nlen = reader_.value().get(16);
+                header_.block.emplace<NoCompBlock>(len, nlen);
                 if (len != ~nlen)
                 {
                     report({.message_ID_or_progress = ErrorType::FILE_CORRUPTED,
@@ -206,13 +217,14 @@ private:
                             .compressing = {}});
                 }
                 break;
-            case 0b01:
-                header.block.emplace<FixedCompBlock>();
+            }
+            case BTYPE::FIXEDCOMP:
+                header_.block.emplace<FixedCompBlock>();
                 break;
-            case 0b10:
-                header.block.emplace<DynCompBlock>();
+            case BTYPE::DYNCOMP:
+                header_.block.emplace<DynCompBlock>();
                 break;
-            case 0b11:
+            case BTYPE::ERROR:
                 report({.message_ID_or_progress = ErrorType::FILE_CORRUPTED,
                         .failure = "DEFLATE BTYPE == 11",
                         .compressing = {}});
@@ -221,7 +233,6 @@ private:
                 std::unreachable();
         }
     }
-
 
 };
 
@@ -255,7 +266,12 @@ public:
 
     auto decompress(data_type& out_data) -> void
     {
-
+        block_type in_data{data};
+        if (in_data.header().BTYPE == std::to_underlying(BTYPE::NOCOMP))
+        {
+            out_data.reserve(std::get<NoCompBlock>(in_data.header().block).LEN);
+            std::memcpy(out_data.data() + 1 + sizeof(NoCompBlock), data.data(), std::get<NoCompBlock>(in_data.header().block).LEN);
+        }
     }
 private:
     std::pmr::memory_resource* memory_resource;
