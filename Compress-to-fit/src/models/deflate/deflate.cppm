@@ -128,6 +128,12 @@ constexpr auto make_dist_table()
     return table;
 }
 
+constexpr auto reverse_bits(auto value, uint8_t const length) -> decltype(value) {
+    decltype(value) reversed = 0UZ;
+    for (auto i = 0UZ; i < length; ++i) { reversed = (reversed << 1U) | (value & 1U); value >>= 1U; }
+    return reversed;
+}
+
 inline constexpr auto len_table = make_len_table();
 inline constexpr auto dist_table = make_dist_table();
 
@@ -269,6 +275,7 @@ public:
         block_type in_data{data};
         if (in_data.header().BTYPE == std::to_underlying(BTYPE::NOCOMP))
         {
+            //copy the data to the out buffer
             out_data.reserve(std::get<NoCompBlock>(in_data.header().block).LEN);
             std::memcpy(out_data.data() + 1 + sizeof(NoCompBlock), data.data(), std::get<NoCompBlock>(in_data.header().block).LEN);
         }
