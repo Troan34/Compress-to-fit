@@ -188,6 +188,32 @@ constexpr auto make_codes(std::array<uint8_t, N> const &lengths) -> std::array<C
     return codes;
 }
 
+/**
+ * @brief Produce code lengths for BTYPE=01 blocks as described in § 3.2.6
+ */
+constexpr auto fixed_code_lengths() -> std::array<uint8_t, 288>
+{
+    std::array<uint8_t, 288> lengths{};
+    auto i = 0UZ;
+    for (; i < 144; i++)
+    {
+        lengths[i] = 8;
+    }
+    for (; i < 256; i++)
+    {
+        lengths[i] = 9;
+    }
+    for (; i < 280; i++)
+    {
+        lengths[i] = 7;
+    }
+    for (; i < 288; i++)
+    {
+        lengths[i] = 8;
+    }
+    return lengths;
+}
+
 constexpr auto len_table = make_len_table();
 constexpr auto dist_table = make_dist_table();
 
