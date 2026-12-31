@@ -96,14 +96,14 @@ private:
     }
 };
 
-struct Code
+struct LenEntry
 {
     uint16_t base;
     uint8_t extra;
 };
 constexpr auto make_len_table()
 {
-    std::array<Code, 29> table{};
+    std::array<LenEntry, 29> table{};
     auto base = 3UZ;
     for (auto i = 0UZ; i < table.size() - 1; i++)
     {
@@ -115,9 +115,15 @@ constexpr auto make_len_table()
     return table;
 }
 
+
+struct DistEntry
+{
+    uint16_t base;
+    uint8_t extra;
+};
 constexpr auto make_dist_table()
 {
-    std::array<Code, 30> table{};
+    std::array<DistEntry, 30> table{};
     auto base = 1UZ;
     for (auto i = 0UZ; i < table.size(); i++)
     {
@@ -130,12 +136,60 @@ constexpr auto make_dist_table()
 
 constexpr auto reverse_bits(auto value, uint8_t const length) -> decltype(value) {
     decltype(value) reversed = 0UZ;
-    for (auto i = 0UZ; i < length; ++i) { reversed = (reversed << 1U) | (value & 1U); value >>= 1U; }
+    for (auto i = 0UZ; i < length; ++i)
+    {
+        reversed = (reversed << 1U) | (value & 1U);
+        value >>= 1U;
+    }
     return reversed;
 }
 
-inline constexpr auto len_table = make_len_table();
-inline constexpr auto dist_table = make_dist_table();
+
+constexpr auto MAX_BITS = 15U;
+
+struct Code
+{
+    uint16_t bits;
+    uint8_t len;
+};
+/**
+ * @brief Produce codes from the bit length of each symbol as described by § 3.2.4
+ * @tparam N number of symbols
+ * @param lengths bit lengths of the symbols
+ */
+template <size_t N>
+constexpr auto make_codes(std::array<uint8_t, N> const &lengths) -> std::array<Code, N>
+{
+    std::array<size_t, MAX_BITS + 1> bit_len_counts{};
+    for (auto const len : lengths)
+    {
+        ++bit_len_counts[len];
+    }
+    bit_len_counts[0] = 0UZ;
+
+    std::array<size_t, MAX_BITS + 1 + 1> next_code{};
+    auto code = 0UZ;
+    for (auto bits = 1UZ; bits <= MAX_BITS; bits++)
+    {
+        code = (code + bit_len_counts[bits - 1]) << 1;
+        next_code[bits] = code;
+    }
+
+    std::array<Code, N> codes{};
+    for (auto n = 0UZ; n <= lengths.size(); n++)
+    {
+        auto len = lengths[n];
+        if (len != 0)
+        {
+            codes[n] = { reverse_bits(next_code[len], len), len };
+            ++next_code[len];
+        }
+    }
+    return codes;
+}
+
+constexpr auto len_table = make_len_table();
+constexpr auto dist_table = make_dist_table();
 
 
 struct NoCompBlock //§ 3.2.4
