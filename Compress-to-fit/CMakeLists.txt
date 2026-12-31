@@ -33,6 +33,7 @@ target_sources(
         "src/models/concurrent_model.cppm"
         "src/util/serialization/serializable.cppm"
         "src/util/memory/fixed_pool.cppm"
+        "src/util/serialization/bitreader.cppm"
     PRIVATE
 )
 

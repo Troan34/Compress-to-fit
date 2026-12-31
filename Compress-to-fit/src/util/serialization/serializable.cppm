@@ -7,8 +7,8 @@
 *   Types implement `T::serializable(ByteSink)` or a free `serializable(T, ByteSink)`
 */
 export module util.serializable;
+export import util.core_utils;
 import std;
-import util.core_utils;
 
 /**
  * @brief Concept for ByteSink, that is any type that accepts some data

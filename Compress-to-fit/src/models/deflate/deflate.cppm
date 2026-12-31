@@ -11,90 +11,9 @@ module;
 #include <utility>
 export module models.deflate;
 import models.lz77;
-import util;
+import util.bitreader;
 import std.compat;
 import parser;
-import containers;
-
-/**
- * @brief Utility bit reader
- */
-class BitReader
-{
-public:
-    explicit BitReader(std::span<std::byte const> const input)
-        : input(input)
-    {
-        refill();
-    }
-
-    /**
-     * @brief Peek at len bits
-     */
-    [[nodiscard]] auto peek(uint8_t const len) const -> size_t
-    {
-        return buf & ((1ULL << len) - 1); //Get len bits
-    }
-
-    auto get(uint8_t const len) -> size_t
-    {
-        auto const val = peek(len);
-        discard(len);
-        return val;
-    }
-
-    /**
-     * @brief Discard number of bytes, always discards current byte
-     * @param n number of bytes, other than the current, do discard
-     */
-    auto discard_bytes(size_t n = 0) -> void
-    {
-        if (n >= sizeof(buf)) //n spans at least one whole buffer
-        {
-            buf = 0;
-            set_buf_bits = 0;
-            pos += n;
-            refill();
-        }
-        else //n requires a partial buffer deletion
-        {
-            auto discarded_bits = set_buf_bits & 0b111; // clean this byte
-            while (n > 0)
-            {
-                discarded_bits += 8;
-                n--;
-            }
-            discard(discarded_bits);
-        }
-    }
-private:
-    std::span<std::byte const> input;
-    size_t pos{};
-    size_t buf{};
-    uint8_t set_buf_bits{};
-
-
-    auto refill() -> void
-    {
-        while (set_buf_bits <= 56 and pos < input.size())
-        {
-            buf |= static_cast<size_t>(input[pos++]) << set_buf_bits; //OR the input in the buf
-            set_buf_bits += 8;
-        }
-    }
-
-    /**
-     * @brief Discard bits
-     * @pre len < 64
-     * @post refilled buffer
-     */
-    auto discard(uint8_t const len) -> void
-    {
-        buf >>= len;
-        set_buf_bits -= len;
-        refill();
-    }
-};
 
 struct LenEntry
 {
@@ -282,7 +201,7 @@ private:
     std::optional<BitReader> reader_;
 
     /**
-     * @pre Must be called before BitReader is advanced
+     * @pre Must be called before reader_ is advanced
      */
     void parse()
     {
@@ -358,6 +277,10 @@ public:
             //copy the data to the out buffer
             out_data.reserve(std::get<NoCompBlock>(in_data.header().block).LEN);
             std::memcpy(out_data.data() + 1 + sizeof(NoCompBlock), data.data(), std::get<NoCompBlock>(in_data.header().block).LEN);
+        }
+        else if (in_data.header().BTYPE == BTYPE::FIXEDCOMP)
+        {
+
         }
     }
 private:
